@@ -1,8 +1,15 @@
 # Excel.Labs
 
-Create Excel `.xlsx` files in C#, simple and fast. **No package dependencies**: the library writes the file format itself.
+**Create Excel files from C#. No dependencies, one small DLL, every .NET.**
 
-- **Zero dependencies** since v4.0.0. No DocumentFormat.OpenXml, no System.IO.Packaging. One DLL of about 100 KB.
+| At a glance | |
+| :-- | :-- |
+| **164 tests** | on .NET 10, .NET 8 and .NET Framework 4.7.2 |
+| **Millions of rows** | streaming writer, flat memory |
+| **~100 KB** | one DLL, no OpenXml |
+| **.NET Framework 4.6.2 to .NET 10** | one .NET Standard 2.0 build |
+
+- **Zero dependencies** since v4.0.0. No DocumentFormat.OpenXml, no System.IO.Packaging.
 - **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5 to .NET 10, Mono, Xamarin and Unity.
 - **Styles and layout:** fonts, colors, borders, number formats, merged titles, frozen panes, auto-fit columns.
 - **Data:** several sheets, Excel tables from `List<T>` or `DataTable`, typed values, formulas, links.
@@ -15,6 +22,21 @@ Create Excel `.xlsx` files in C#, simple and fast. **No package dependencies**: 
 ```
 dotnet add package Excel.Labs
 ```
+
+## What's new in 4.x
+
+- **4.3.0:** `ExcelStreamWriter` for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties.
+- **4.2.0:** `ExcelWorkbook` with several sheets, Excel tables from `List<T>` and `DataTable`, typed values, formulas and links.
+- **4.1.0:** cell styles and sheet layout: fonts, colors, borders, number formats, merged cells, frozen panes, auto-fit.
+- **4.0.0:** no package dependencies. Valid cell references, culture-independent numbers, cells in any order, `SaveToStream` and `ToBytes`.
+
+### Upgrading from 3.x
+Existing code keeps working: `SaveFile`, `SaveFileWithCleanXmlText`, `CleanTextForXml` and `ColumnIndexToColumnLetter` have the same signatures. Check these points:
+
+- DocumentFormat.OpenXml is no longer pulled in. If your app uses OpenXml directly, add that package yourself.
+- `title` must be a plain file name: path separators and `..` throw an `ArgumentException`.
+- `"1,500"` is now text. Before 4.0 it was marked as a number and Excel asked to repair the file.
+- Values with characters XML does not allow throw in `SaveFile`. `SaveFileWithCleanXmlText` removes them.
 
 ## Quick start
 
