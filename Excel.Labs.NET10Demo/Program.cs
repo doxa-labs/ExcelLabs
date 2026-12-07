@@ -84,6 +84,39 @@ using (var stream = File.Create(Path.Combine(path, title + " (stream).xlsx")))
 // v4.0.0: convert column letters to a number like AB to 28
 Console.WriteLine("AB to column index: " + ExcelLabs.ColumnLetterToColumnIndex("AB")); // 28
 
+// v4.1.0: styles and sheet layout
+var titleStyle = new CellStyle { Bold = true, FontSize = 16, FontColor = "#FFFFFF", FillColor = "#1F4E78", HorizontalAlign = HorizontalAlign.Center, VerticalAlign = VerticalAlign.Center };
+var headerStyle = new CellStyle { Bold = true, FillColor = "#DDEBF7", Border = BorderLine.Thin, BorderColor = "#9BC2E6", HorizontalAlign = HorizontalAlign.Center };
+var moneyStyle = new CellStyle { NumberFormat = "#,##0.00", Border = BorderLine.Thin, BorderColor = "#D9D9D9" };
+var percentStyle = new CellStyle { NumberFormat = "0.0%", Border = BorderLine.Thin, BorderColor = "#D9D9D9", FontColor = "#375623" };
+var textStyle = new CellStyle { Border = BorderLine.Thin, BorderColor = "#D9D9D9" };
+
+List<Cellx> report =
+[
+    new Cellx(1, "Sales Report 2026") { Style = titleStyle },
+    new Cellx(1, "") { Style = titleStyle },
+    new Cellx(1, "") { Style = titleStyle },
+    new Cellx(1, "") { Style = titleStyle },
+];
+foreach (string header in new[] { "Region", "Q1", "Q2", "Growth" })
+{
+    report.Add(new Cellx(2, header) { Style = headerStyle });
+}
+var rows = new (string Region, double Q1, double Q2)[] { ("Europe", 120500.5, 134200), ("Asia Pacific", 98250, 121400.75), ("Americas", 143000, 139800.25) };
+for (int i = 0; i < rows.Length; i++)
+{
+    int r = i + 3;
+    report.Add(new Cellx(r, rows[i].Region) { Style = textStyle });
+    report.Add(new Cellx(r, rows[i].Q1.ToString(System.Globalization.CultureInfo.InvariantCulture)) { Style = moneyStyle });
+    report.Add(new Cellx(r, rows[i].Q2.ToString(System.Globalization.CultureInfo.InvariantCulture)) { Style = moneyStyle });
+    report.Add(new Cellx(r, ((rows[i].Q2 - rows[i].Q1) / rows[i].Q1).ToString(System.Globalization.CultureInfo.InvariantCulture)) { Style = percentStyle });
+}
+
+var layout = new SheetOptions { FreezeRows = 2, AutoFitColumns = true }
+    .Merge("A1:D1")
+    .SetRowHeight(1, 28);
+ExcelLabs.SaveFile(title + " (styled)", path, "Sales", report, layout);
+
 // clean not-allowed XML characters
 string safeToWriteText = ExcelLabs.CleanTextForXml(title + " safe");
 Console.WriteLine("Safe text: " + safeToWriteText);

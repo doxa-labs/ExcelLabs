@@ -41,7 +41,7 @@ namespace Doxa.Labs.Excel.Internal
                 WritePart(zip, "_rels/.rels", WriteRootRels);
                 WritePart(zip, "xl/workbook.xml", w => WriteWorkbook(w, workbook));
                 WritePart(zip, "xl/_rels/workbook.xml.rels", w => WriteWorkbookRels(w, workbook));
-                WritePart(zip, "xl/styles.xml", WriteStyles);
+                WritePart(zip, "xl/styles.xml", workbook.Styles.Write);
 
                 for (int i = 0; i < workbook.Sheets.Count; i++)
                 {
@@ -111,49 +111,109 @@ namespace Doxa.Labs.Excel.Internal
             w.Write("</Relationships>");
         }
 
-        private static void WriteStyles(TextWriter w)
-        {
-            w.Write($"<styleSheet xmlns=\"{MainNs}\">");
-            w.Write("<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/></font></fonts>");
-            w.Write("<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>");
-            w.Write("<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>");
-            w.Write("<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>");
-            w.Write("<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>");
-            w.Write("<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>");
-            w.Write("</styleSheet>");
-        }
+        private static string Num(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
         private static void WriteSheet(TextWriter w, SheetModel sheet, SharedStringTable sharedStrings)
         {
-            w.Write($"<worksheet xmlns=\"{MainNs}\" xmlns:r=\"{RelNs}\"><sheetData>");
-            foreach (var row in sheet.Rows)
+            w.Write($"<worksheet xmlns=\"{MainNs}\" xmlns:r=\"{RelNs}\">");
+            WriteSheetViews(w, sheet);
+
+            if (sheet.ColumnWidths.Count > 0)
+            {
+                w.Write("<cols>");
+                foreach (var width in sheet.ColumnWidths)
+                {
+                    w.Write($"<col min=\"{width.Key}\" max=\"{width.Key}\" width=\"{Num(width.Value)}\" customWidth=\"1\"/>");
+                }
+                w.Write("</cols>");
+            }
+
+            w.Write("<sheetData>");
+            var rowNumbers = new SortedSet<int>(sheet.Rows.Keys);
+            rowNumbers.UnionWith(sheet.RowHeights.Keys);
+            foreach (int rowNumber in rowNumbers)
             {
                 w.Write("<row r=\"");
-                w.Write(row.Key.ToString(CultureInfo.InvariantCulture));
-                w.Write("\">");
-                foreach (var cell in row.Value)
+                w.Write(rowNumber.ToString(CultureInfo.InvariantCulture));
+                w.Write("\"");
+                if (sheet.RowHeights.TryGetValue(rowNumber, out double height))
                 {
-                    WriteCell(w, CellReference.Create(cell.Key, row.Key), cell.Value, sharedStrings);
+                    w.Write($" ht=\"{Num(height)}\" customHeight=\"1\"");
+                }
+
+                if (!sheet.Rows.TryGetValue(rowNumber, out var cells))
+                {
+                    w.Write("/>");
+                    continue;
+                }
+
+                w.Write(">");
+                foreach (var cell in cells)
+                {
+                    WriteCell(w, CellReference.Create(cell.Key, rowNumber), cell.Value, sharedStrings);
                 }
                 w.Write("</row>");
             }
-            w.Write("</sheetData></worksheet>");
+            w.Write("</sheetData>");
+
+            if (sheet.MergedRanges.Count > 0)
+            {
+                w.Write($"<mergeCells count=\"{sheet.MergedRanges.Count}\">");
+                foreach (CellRange range in sheet.MergedRanges)
+                {
+                    w.Write($"<mergeCell ref=\"{range}\"/>");
+                }
+                w.Write("</mergeCells>");
+            }
+
+            w.Write("</worksheet>");
+        }
+
+        private static void WriteSheetViews(TextWriter w, SheetModel sheet)
+        {
+            int rows = sheet.FreezeRows;
+            int columns = sheet.FreezeColumns;
+            if (rows == 0 && columns == 0)
+            {
+                return;
+            }
+
+            string pane = rows > 0 && columns > 0 ? "bottomRight" : rows > 0 ? "bottomLeft" : "topRight";
+            string topLeft = CellReference.Create(columns + 1, rows + 1);
+            w.Write("<sheetViews><sheetView workbookViewId=\"0\"><pane");
+            if (columns > 0) w.Write($" xSplit=\"{columns}\"");
+            if (rows > 0) w.Write($" ySplit=\"{rows}\"");
+            w.Write($" topLeftCell=\"{topLeft}\" activePane=\"{pane}\" state=\"frozen\"/>");
+            w.Write($"<selection pane=\"{pane}\" activeCell=\"{topLeft}\" sqref=\"{topLeft}\"/>");
+            w.Write("</sheetView></sheetViews>");
         }
 
         private static void WriteCell(TextWriter w, string reference, CellModel cell, SharedStringTable sharedStrings)
         {
             w.Write("<c r=\"");
             w.Write(reference);
+            w.Write("\"");
+            if (cell.Style != 0)
+            {
+                w.Write(" s=\"");
+                w.Write(cell.Style.ToString(CultureInfo.InvariantCulture));
+                w.Write("\"");
+            }
+
             switch (cell.Kind)
             {
                 case CellKind.Number:
-                    w.Write("\"><v>");
+                    w.Write("><v>");
                     w.Write(cell.Text);
                     w.Write("</v></c>");
                     break;
 
+                case CellKind.Empty:
+                    w.Write("/>");
+                    break;
+
                 default:
-                    w.Write("\" t=\"s\"><v>");
+                    w.Write(" t=\"s\"><v>");
                     w.Write(sharedStrings.IndexOf(cell.Text).ToString(CultureInfo.InvariantCulture));
                     w.Write("</v></c>");
                     break;
