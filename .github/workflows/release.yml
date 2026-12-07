@@ -1,0 +1,150 @@
+name: Release to NuGet
+
+# Publishes Excel.Labs to nuget.org with Trusted Publishing: GitHub gives this workflow a short-lived
+# OIDC token, nuget.org trades it for an API key that lives one hour. No API key is stored in the repository.
+#
+# Release:   git tag v4.3.0 && git push origin v4.3.0   (tag a commit on master; the tag must match <Version>)
+# Dry run:   Actions > Release to NuGet > Run workflow   (builds, tests and packs, publishes nothing)
+#
+# One-time setup:
+#   nuget.org > your profile > Trusted Publishing > Add policy
+#     Policy owner:     doxa-labs        (the account that owns the Excel.Labs package)
+#     Repository Owner: doxa-labs
+#     Repository:       ExcelLabs
+#     Workflow File:    release.yml
+#     Environment:      nuget
+#   GitHub > Settings > Secrets and variables > Actions > New repository secret
+#     NUGET_USER = your nuget.org profile name (not your e-mail)
+
+on:
+  push:
+    tags: [ 'v*.*.*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # full history, to check the tag is on master
+
+      - name: Check the tagged commit is on master
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_REF_NAME points to a commit that is not on master. Merge the change through a PR first, then tag master."
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Read the package version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Excel.Labs/Excel.Labs.csproj | head -1)
+          if [ -z "$version" ]; then echo "::error::No <Version> in Excel.Labs.csproj"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$version</Version>. Tag v$version instead, or bump the version."
+            exit 1
+          fi
+          echo "Packing Excel.Labs $version"
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Test (net10.0, net8.0, net472)
+        run: dotnet test --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack Excel.Labs/Excel.Labs.csproj --configuration Release --output artifacts
+
+      - name: Check the package has no dependencies
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          nupkg="artifacts/Excel.Labs.$VERSION.nupkg"
+          test -f "$nupkg" || { echo "::error::$nupkg was not created"; exit 1; }
+          test -f "${nupkg%.nupkg}.snupkg" || { echo "::error::Symbol package was not created"; exit 1; }
+          if unzip -p "$nupkg" Excel.Labs.nuspec | grep -q "<dependency "; then
+            echo "::error::The package lists dependencies. Excel.Labs must stay dependency-free."
+            unzip -p "$nupkg" Excel.Labs.nuspec
+            exit 1
+          fi
+          ls -l artifacts
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: packages
+          path: artifacts/*
+          if-no-files-found: error
+
+  publish:
+    # only a pushed version tag publishes; a manual run stops after packing
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write   # lets GitHub issue the OIDC token nuget.org checks
+      contents: write   # creates the GitHub release
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: packages
+          path: artifacts
+
+      - name: Check the NUGET_USER secret
+        env:
+          NUGET_USER: ${{ secrets.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::error::Add the repository secret NUGET_USER with your nuget.org profile name."
+            exit 1
+          fi
+
+      - name: NuGet login (OIDC to a one-hour API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to nuget.org
+        # the matching .snupkg next to the .nupkg is pushed to the symbol server too
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          dotnet nuget push "artifacts/Excel.Labs.$VERSION.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          # a re-run after a successful push only refreshes the assets
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Excel.Labs $VERSION" \
+              --generate-notes \
+              --verify-tag
+          fi
