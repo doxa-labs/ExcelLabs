@@ -50,6 +50,12 @@ namespace Doxa.Labs.Excel.Models
         /// It changes how numbers look, not their value.
         /// </summary>
         public string? NumberFormat { get; set; }
+
+        /// <summary>
+        /// False keeps the cell editable when the sheet is protected with <see cref="SheetOptions.Protect"/>.
+        /// Default true, as in Excel. Has no effect on unprotected sheets.
+        /// </summary>
+        public bool Locked { get; set; } = true;
     }
 
     /// <summary>Border line style.</summary>

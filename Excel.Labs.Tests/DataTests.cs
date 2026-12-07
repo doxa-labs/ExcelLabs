@@ -8,7 +8,6 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Xunit;
 using CellStyle = Doxa.Labs.Excel.Models.CellStyle;
-using Formula = Doxa.Labs.Excel.Models.Formula;
 
 namespace Excel.Labs.Tests
 {
@@ -190,8 +189,8 @@ namespace Excel.Labs.Tests
             var workbook = new ExcelWorkbook();
             workbook.AddSheet("F")
                 .Add(new Cellx(1, 10, "A")).Add(new Cellx(2, 32, "A"))
-                .Add(new Cellx(3, new Formula("=SUM(A1:A2)"), "A"))
-                .Add(new Cellx(4, new Formula("IF(A3>40,\"big\",\"small\")"), "A"));
+                .Add(new Cellx(3, new ExcelFormula("=SUM(A1:A2)"), "A"))
+                .Add(new Cellx(4, new ExcelFormula("IF(A3>40,\"big\",\"small\")"), "A"));
 
             Inspect(workbook, (doc, file) =>
             {
@@ -215,9 +214,9 @@ namespace Excel.Labs.Tests
         {
             var workbook = new ExcelWorkbook();
             workbook.AddSheet("Links")
-                .Add(new Cellx(1, new Link("https://doxalabs.co.uk/excel?a=1&b=2", "Doxa Labs"), "A"))
-                .Add(new Cellx(2, new Link("mailto:info@example.com"), "A"))
-                .Add(new Cellx(3, new Link("#'Second sheet'!B2", "Go to B2"), "A"));
+                .Add(new Cellx(1, new ExcelLink("https://doxalabs.co.uk/excel?a=1&b=2", "Doxa Labs"), "A"))
+                .Add(new Cellx(2, new ExcelLink("mailto:info@example.com"), "A"))
+                .Add(new Cellx(3, new ExcelLink("#'Second sheet'!B2", "Go to B2"), "A"));
             workbook.AddSheet("Second sheet").Add(new Cellx(2, "target", "B"));
 
             Inspect(workbook, (doc, file) =>
@@ -249,7 +248,7 @@ namespace Excel.Labs.Tests
         [InlineData("relative/path")]
         public void RelativeLink_Throws(string target)
         {
-            Assert.Throws<ArgumentException>(() => ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link(target)) }));
+            Assert.Throws<ArgumentException>(() => ExcelLabs.ToBytes("S", new[] { new Cellx(1, new ExcelLink(target)) }));
         }
 
         [Fact]
@@ -457,20 +456,20 @@ namespace Excel.Labs.Tests
         [InlineData("C:\\reports\\a.xlsx")]
         public void PathLikeLink_Throws_OnEveryPlatform(string target)
         {
-            Assert.Throws<ArgumentException>(() => ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link(target)) }));
+            Assert.Throws<ArgumentException>(() => ExcelLabs.ToBytes("S", new[] { new Cellx(1, new ExcelLink(target)) }));
         }
 
         [Fact]
         public void ExplicitFileLink_IsAllowed()
         {
-            ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link("file:///C:/reports/a.xlsx", "Report")) });
+            ExcelLabs.ToBytes("S", new[] { new Cellx(1, new ExcelLink("file:///C:/reports/a.xlsx", "Report")) });
         }
 
         [Fact]
         public void InternalLinkToMissingSheet_Throws()
         {
             var workbook = new ExcelWorkbook();
-            workbook.AddSheet("Data").Add(new Cellx(1, new Link("#'Totals 2026'!A1")));
+            workbook.AddSheet("Data").Add(new Cellx(1, new ExcelLink("#'Totals 2026'!A1")));
             var ex = Assert.Throws<ArgumentException>(() => workbook.ToBytes());
             Assert.Contains("Totals 2026", ex.Message);
 
@@ -478,7 +477,7 @@ namespace Excel.Labs.Tests
             workbook.ToBytes();
 
             // targets without a sheet (table or range names) are not checked
-            ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link("#Products")) });
+            ExcelLabs.ToBytes("S", new[] { new Cellx(1, new ExcelLink("#Products")) });
         }
 
         [Fact]

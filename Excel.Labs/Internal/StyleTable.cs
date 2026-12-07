@@ -63,13 +63,17 @@ namespace Doxa.Labs.Excel.Internal
                 : NumberFormatId(style.NumberFormat);
             string? estimateFormat = useFallback ? fallback!.Estimate : style.NumberFormat;
             string alignment = AlignmentXml(style);
+            string protection = style.Locked ? "" : "<protection locked=\"0\"/>";
+            string children = alignment + protection;
 
             string xf = $"<xf numFmtId=\"{numberFormat}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\""
                 + (numberFormat != 0 ? " applyNumberFormat=\"1\"" : "")
                 + (font != 0 ? " applyFont=\"1\"" : "")
                 + (fill != 0 ? " applyFill=\"1\"" : "")
                 + (border != 0 ? " applyBorder=\"1\"" : "")
-                + (alignment.Length > 0 ? " applyAlignment=\"1\">" + alignment + "</xf>" : "/>");
+                + (alignment.Length > 0 ? " applyAlignment=\"1\"" : "")
+                + (protection.Length > 0 ? " applyProtection=\"1\"" : "")
+                + (children.Length > 0 ? ">" + children + "</xf>" : "/>");
 
             int index = _cellFormats.Add(xf);
             if (index >= MaxCellFormats)
@@ -107,7 +111,46 @@ namespace Doxa.Labs.Excel.Internal
             w.Write("<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>");
             _cellFormats.Write(w, "cellXfs");
             w.Write("<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>");
+            if (_differentialFormats.Count > 0)
+            {
+                _differentialFormats.Write(w, "dxfs");
+            }
             w.Write("</styleSheet>");
+        }
+
+        private readonly IndexedSet _differentialFormats = new IndexedSet();
+
+        /// <summary>
+        /// Registers the look a conditional format applies (a "dxf"): font style and color, fill and border.
+        /// Font name, size, alignment and number format are not part of it.
+        /// </summary>
+        public int RegisterDifferential(CellStyle style)
+        {
+            var w = new StringWriter(CultureInfo.InvariantCulture);
+            w.Write("<dxf>");
+            bool font = style.Bold || style.Italic || style.Underline || style.Strikethrough || style.FontColor != null;
+            if (font)
+            {
+                w.Write("<font>");
+                if (style.Bold) w.Write("<b/>");
+                if (style.Italic) w.Write("<i/>");
+                if (style.Strikethrough) w.Write("<strike/>");
+                if (style.Underline) w.Write("<u/>");
+                if (style.FontColor != null) w.Write($"<color rgb=\"{Color(style.FontColor, nameof(style.FontColor))}\"/>");
+                w.Write("</font>");
+            }
+            if (style.FillColor != null)
+            {
+                // in a dxf the solid fill color is the background color
+                w.Write($"<fill><patternFill patternType=\"solid\"><bgColor rgb=\"{Color(style.FillColor, nameof(style.FillColor))}\"/></patternFill></fill>");
+            }
+            if (style.Border != BorderLine.None)
+            {
+                string border = BorderXml(style);
+                w.Write(border.Replace("<diagonal/>", ""));
+            }
+            w.Write("</dxf>");
+            return _differentialFormats.Add(w.ToString());
         }
 
         private static string FontXml(CellStyle style)
@@ -223,6 +266,8 @@ namespace Doxa.Labs.Excel.Internal
         {
             private readonly Dictionary<string, int> _index = new Dictionary<string, int>(StringComparer.Ordinal);
             private readonly List<string> _items = new List<string>();
+
+            public int Count => _items.Count;
 
             public int Add(string xml)
             {

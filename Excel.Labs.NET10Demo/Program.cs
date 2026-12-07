@@ -134,22 +134,74 @@ productSheet.AddTable(products, "A1", new TableOptions { Name = "Products" });
 ExcelSheet summary = workbook.AddSheet("Summary");
 summary.Options.AutoFitColumns = true;
 summary.Add(new Cellx(1, "Products"))
-       .Add(new Cellx(1, new Formula("COUNTA(Products[Name])")))
+       .Add(new Cellx(1, new ExcelFormula("COUNTA(Products[Name])")))
        .Add(new Cellx(2, "Total price"))
-       .Add(new Cellx(2, new Formula("SUM(Products[Price])")) { Style = new CellStyle { NumberFormat = "#,##0.00" } })
+       .Add(new Cellx(2, new ExcelFormula("SUM(Products[Price])")) { Style = new CellStyle { NumberFormat = "#,##0.00" } })
        .Add(new Cellx(3, "In stock"))
-       .Add(new Cellx(3, new Formula("COUNTIF(Products[InStock],TRUE)")))
+       .Add(new Cellx(3, new ExcelFormula("COUNTIF(Products[InStock],TRUE)")))
        .Add(new Cellx(4, "Created"))
        .Add(new Cellx(4, new DateTime(2026, 12, 7)))
        .Add(new Cellx(5, "Website"))
-       .Add(new Cellx(5, new Link("https://github.com/doxa-labs/ExcelLabs", "ExcelLabs on GitHub")))
+       .Add(new Cellx(5, new ExcelLink("https://github.com/doxa-labs/ExcelLabs", "ExcelLabs on GitHub")))
        .Add(new Cellx(6, "Back to list"))
-       .Add(new Cellx(6, new Link("#Products!A1", "Products sheet")));
+       .Add(new Cellx(6, new ExcelLink("#Products!A1", "Products sheet")));
 
 workbook.SaveFile(title + " (workbook)", path);
 
 // v4.2.0: one line for a whole list
 ExcelLabs.SaveList(title + " (list)", path, "Products", products);
+
+// v4.3.0: conditional formats, dropdowns, notes, printing, protection and document properties
+var advanced = new ExcelWorkbook();
+advanced.Properties.Title = "Targets 2026";
+advanced.Properties.Author = "Doxa Labs";
+advanced.Properties.Company = "Doxa Labs Ltd";
+
+ExcelSheet targets = advanced.AddSheet("Targets");
+targets.Add(new Cellx(1, "Rep") { Style = headerStyle })
+       .Add(new Cellx(1, "Sales") { Style = headerStyle })
+       .Add(new Cellx(1, "Score") { Style = headerStyle })
+       .Add(new Cellx(1, "Status") { Style = headerStyle, Note = "Pick a status from the list" });
+var reps = new (string Name, int Sales, int Score, string Status)[]
+{
+    ("Ada", 182000, 92, "Done"), ("Grace", 94000, 48, "Open"), ("Linus", 131500, 71, "Open"), ("Margaret", 60250, 25, "Late"),
+};
+for (int i = 0; i < reps.Length; i++)
+{
+    int r = i + 2;
+    targets.Add(new Cellx(r, reps[i].Name))
+           .Add(new Cellx(r, reps[i].Sales) { Style = new CellStyle { NumberFormat = "#,##0" } })
+           .Add(new Cellx(r, reps[i].Score))
+           .Add(new Cellx(r, reps[i].Status) { Style = new CellStyle { Locked = false } });
+}
+targets.Options.AutoFitColumns = true;
+targets.Options.ShowGridLines = false;
+targets.Options
+    .AddDataBar("B2:B5")
+    .AddColorScale("C2:C5")
+    .AddHighlight("C2:C5", HighlightCondition.LessThan, 50, new CellStyle { FontColor = "#9C0006", Bold = true })
+    .AddDropdown("D2:D5", new[] { "Open", "Done", "Late" }, "Use Open, Done or Late.")
+    .Protect("demo");
+targets.Options.Print.Landscape = true;
+targets.Options.Print.PaperSize = PaperSize.A4;
+targets.Options.Print.RepeatHeaderRows = 1;
+targets.Options.Print.Footer = "Page &P of &N";
+advanced.SaveFile(title + " (advanced)", path);
+
+// v4.3.0: stream 100,000 rows straight to disk with flat memory
+var watch = System.Diagnostics.Stopwatch.StartNew();
+using (var writer = ExcelStreamWriter.CreateFile(title + " (stream 100k)", path, "Orders"))
+{
+    writer.Options.FreezeRows = 1;
+    writer.Options.SetColumnWidth("B", 16).SetColumnWidth("C", 12).SetColumnWidth("D", 18);
+    writer.WriteHeader("Id", "Customer", "Amount", "Date");
+    var start = new DateTime(2026, 1, 1);
+    for (int i = 1; i <= 100_000; i++)
+    {
+        writer.WriteRow(i, "Customer " + (i % 500), Math.Round(i * 1.37, 2), start.AddMinutes(i));
+    }
+}
+Console.WriteLine($"Streamed 100,000 rows in {watch.ElapsedMilliseconds} ms");
 
 // clean not-allowed XML characters
 string safeToWriteText = ExcelLabs.CleanTextForXml(title + " safe");

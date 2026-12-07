@@ -15,7 +15,7 @@ dotnet run --project Excel.Labs.NET10Demo   # run the current demo; writes an .x
 ```
 
 - Building the full solution requires Windows/.NET Framework reference assemblies (the `Excel.Labs.Demo` project is old-style csproj targeting net472). Building just `Excel.Labs/Excel.Labs.csproj` needs only the .NET SDK.
-- `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 4.2.0) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
+- `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 4.3.0) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
 - The library uses `GenerateDocumentationFile`, so XML doc comments are required on public members.
 - `Excel.Labs.Tests` (xUnit) references `DocumentFormat.OpenXml` only to validate generated files against the official schema (`XlsxAssert.IsValid`). That dependency must never move into the library.
 - End-of-life demo targets (net5/6/7, net472) are kept on purpose: the library promises support for old runtimes.
@@ -26,7 +26,9 @@ Since v4.0.0 the library has **no package dependencies**: it writes the .xlsx ZI
 
 - `Models/ExcelLabs.cs`: static API for one sheet. `SaveFile`, `SaveFileWithCleanXmlText`, `SaveToStream`, `ToBytes`, `SaveList`, `ListToBytes`. Helpers: `CleanTextForXml`, `ColumnIndexToColumnLetter`, `ColumnLetterToColumnIndex`.
 - `Models/ExcelWorkbook.cs`, `Models/ExcelSheet.cs`: several sheets; `AddTable` for `IEnumerable<T>` / `DataTable`. Named `Excel*` on purpose: `Workbook`/`Worksheet` clash with `DocumentFormat.OpenXml.Spreadsheet`.
-- `Models/TableOptions.cs` (+ `ExcelColumnAttribute`). `Formula` and `Link` live in `Cellx.cs`; `Cellx(int, object?, string)` keeps typed values in `TypedValue`, and setting `Value` clears it.
+- `Models/TableOptions.cs` (+ `ExcelColumnAttribute`). `ExcelFormula` and `ExcelLink` live in `Cellx.cs`; `Cellx(int, object?, string)` keeps typed values in `TypedValue`, and setting `Value` clears it.
+- `Models/SheetFeatures.cs`: `PrintSettings`, `PaperSize`, `HighlightCondition`, `DocumentProperties`. Rules (conditional formats, validations, protection) are methods on `SheetOptions` and live as data in `Internal/SheetRules.cs`.
+- `Models/ExcelStreamWriter.cs`: one sheet written row by row with inline strings (no shared string table, flat memory). It reuses `XlsxWriter.WriteSheetStart/WriteRowStart/WriteCell/WriteSheetEnd/WriteWorkbookParts`. Non-seekable streams are wrapped in `Internal/PositionCountingStream` because .NET Framework's `ZipArchive` reads `Position`.
 - Every entry point goes through `Internal/SheetBuilder.Add` (cells → `SheetModel`, typed values, links, tables) and then `XlsxWriter`. `Internal/FileOutput.cs` validates the title (path traversal).
 - `Models/Cellx.cs`: `{RowIndex, ColumnName, Value}`. `RowIndex` starts at 1 (lower throws `ZeroIndexException`). `ColumnName` of `"-1"` (the default), null or empty means "next column": after the last used column of that row.
 - `Models/Exceptions.cs`: `ZeroIndexException`, `NullCellListException`.
@@ -35,11 +37,12 @@ Since v4.0.0 the library has **no package dependencies**: it writes the .xlsx ZI
 - `Internal/DisplayLength.cs`: estimates displayed text length (with number formats) for `AutoFitColumns`.
 - `Internal/WorkbookModel.cs`: sorted rows/columns per sheet (cells may arrive in any order; the same cell twice → last wins) and format limits.
 - `Internal/TableDefinition.cs`, `NumberFormats.cs`: table validation (names, styles, unique headers) and default formats for dates (built-in 14/22) and durations.
-- `Internal/XlsxWriter.cs`: writes `[Content_Types].xml`, rels, `workbook.xml`, `styles.xml`, one `sheetN.xml` per sheet and `sharedStrings.xml` by hand. Worksheet children must follow the schema order: `sheetViews`, `cols`, `sheetData`, ..., `mergeCells`, ..., `hyperlinks`, ..., `tableParts`. Sheet relationship ids: external hyperlinks first, then tables. Formulas are written without cached values, so `workbook.xml` gets `calcPr fullCalcOnLoad="1"`.
+- `Internal/XlsxWriter.cs`: writes `[Content_Types].xml`, rels, `workbook.xml`, `styles.xml`, one `sheetN.xml` per sheet and `sharedStrings.xml` by hand. Worksheet children must follow the schema order: `sheetPr`, `sheetViews`, `cols`, `sheetData`, `sheetProtection`, `mergeCells`, `conditionalFormatting`, `dataValidations`, `hyperlinks`, `printOptions`, `pageMargins`, `pageSetup`, `headerFooter`, `legacyDrawing`, `tableParts`. Sheet relationship ids come from `SheetRelationships` (external hyperlinks, tables, comments, VML note shapes). Notes need both `commentsN.xml` and a legacy `vmlDrawingN.vml`, or Excel does not show them. Formulas are written without cached values, so `workbook.xml` gets `calcPr fullCalcOnLoad="1"`.
 - `Internal/XmlText.cs`, `CellReference.cs`, `SheetNames.cs`: escaping/validation, A1 references, sheet name sanitizing.
 
 Rules the writer relies on:
 - A value is a Number only in the invariant xsd:double form (`1500`, `-2.5`, `1e3`); `"1,500"` stays text. Never use culture-aware parsing.
+- Validate user input before `FileOutput.Open` (in `SheetBuilder`/`ApplyOptions`/`ExcelWorkbook.Build`): an exception inside `XlsxWriter` leaves a half-written file.
 - Every user string goes through `XmlText` escaping. Invalid XML characters throw in `SaveFile`; `SaveFileWithCleanXmlText` removes them.
 - The title is validated as a plain file name (no separators, no `..`) to prevent path traversal.
 

@@ -58,6 +58,18 @@ namespace Doxa.Labs.Excel.Internal
                     ? ResolveText(cleanXmlText ? ExcelLabs.CleanTextForXml(item.Value) : item.Value ?? "", reference, item.Style, workbook.Styles)
                     : ResolveTyped(item.TypedValue, reference, item.Style, workbook, sheet, cleanXmlText);
                 sheet.Set(item.RowIndex, column, cell);
+
+                if (!string.IsNullOrEmpty(item.Note))
+                {
+                    string note = cleanXmlText ? ExcelLabs.CleanTextForXml(item.Note) : item.Note!;
+                    XmlText.EnsureValid(note, $"The note of cell {reference}");
+                    if (note.Length > ExcelLimits.MaxCellTextLength)
+                    {
+                        throw new ArgumentException($"The note of cell {reference} is longer than {ExcelLimits.MaxCellTextLength} characters.");
+                    }
+                    sheet.Notes.RemoveAll(n => n.Row == item.RowIndex && n.Column == column);
+                    sheet.Notes.Add(new NoteModel(item.RowIndex, column, note));
+                }
             }
 
             sheet.ApplyOptions(options, workbook.Styles);
@@ -169,7 +181,7 @@ namespace Doxa.Labs.Excel.Internal
         private static CellModel Number(string invariant, int style) =>
             new CellModel { Kind = CellKind.Number, Text = invariant, Style = style };
 
-        private static CellModel ResolveTyped(object value, string reference, CellStyle? style, WorkbookModel workbook, SheetModel sheet, bool cleanXmlText)
+        internal static CellModel ResolveTyped(object value, string reference, CellStyle? style, WorkbookModel workbook, SheetModel sheet, bool cleanXmlText)
         {
             StyleTable styles = workbook.Styles;
             switch (value)
@@ -206,7 +218,7 @@ namespace Doxa.Labs.Excel.Internal
                     return Number(span.TotalDays.ToString("R", CultureInfo.InvariantCulture),
                         styles.Register(style, NumberFormats.Duration));
 
-                case Formula formula:
+                case ExcelFormula formula:
                     XmlText.EnsureValid(formula.Expression, $"The formula of cell {reference}");
                     if (formula.Expression.Length > MaxFormulaLength)
                     {
@@ -215,7 +227,7 @@ namespace Doxa.Labs.Excel.Internal
                     workbook.HasFormulas = true;
                     return new CellModel { Kind = CellKind.Formula, Text = formula.Expression, Style = styles.Register(style) };
 
-                case Link link:
+                case ExcelLink link:
                     AddLink(link, reference, sheet);
                     string text = cleanXmlText ? ExcelLabs.CleanTextForXml(link.Text) : link.Text;
                     return Text(text, reference, styles.Register(style ?? LinkStyle));
@@ -284,7 +296,7 @@ namespace Doxa.Labs.Excel.Internal
             }
         }
 
-        private static void AddLink(Link link, string reference, SheetModel sheet)
+        private static void AddLink(ExcelLink link, string reference, SheetModel sheet)
         {
             if (link.Target.Length > MaxLinkLength)
             {

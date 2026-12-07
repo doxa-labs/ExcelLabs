@@ -24,6 +24,9 @@ namespace Doxa.Labs.Excel.Models
         /// <summary>The sheets in the order they appear in Excel.</summary>
         public IReadOnlyList<ExcelSheet> Sheets => _sheets;
 
+        /// <summary>Title, subject, author, company and keywords shown in File &gt; Info.</summary>
+        public DocumentProperties Properties { get; } = new DocumentProperties();
+
         /// <summary>True passes every text value through <see cref="ExcelLabs.CleanTextForXml"/> when saving.</summary>
         public bool CleanXmlText { get; set; }
 
@@ -80,7 +83,8 @@ namespace Doxa.Labs.Excel.Models
 
         private WorkbookModel Build()
         {
-            var model = new WorkbookModel();
+            Properties.Validate();
+            var model = new WorkbookModel { Properties = Properties };
             if (_sheets.Count == 0)
             {
                 // Excel cannot open a workbook without sheets

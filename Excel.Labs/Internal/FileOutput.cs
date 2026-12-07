@@ -13,11 +13,17 @@ namespace Doxa.Labs.Excel.Internal
 
         public static void Write(string title, string path, WorkbookModel workbook)
         {
-            string fullPath = Path.Combine(path, ValidateTitle(title) + ".xlsx");
-            using (var file = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (FileStream file = Open(title, path))
             {
                 XlsxWriter.Write(file, workbook);
             }
+        }
+
+        /// <summary>Creates (or replaces) path/title.xlsx after checking the title.</summary>
+        public static FileStream Open(string title, string path)
+        {
+            string fullPath = Path.Combine(path, ValidateTitle(title) + ".xlsx");
+            return new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
         }
 
         private static string ValidateTitle(string title)
