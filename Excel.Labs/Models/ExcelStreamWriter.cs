@@ -80,8 +80,8 @@ namespace Doxa.Labs.Excel.Models
         }
 
         /// <summary>
-        /// Sheet layout and rules. Set column widths, frozen panes and grid lines before the first row:
-        /// they are written at the top of the sheet. <see cref="SheetOptions.AutoFitColumns"/> is ignored,
+        /// Sheet layout and rules. Set column widths, frozen panes, grid lines and <see cref="PrintSettings.FitToPageWidth"/>
+        /// before the first row: they are written at the top of the sheet. Other rules can be added any time before Dispose. <see cref="SheetOptions.AutoFitColumns"/> is ignored,
         /// because the rows are not kept in memory.
         /// </summary>
         public SheetOptions Options { get; } = new SheetOptions();
@@ -110,7 +110,7 @@ namespace Doxa.Labs.Excel.Models
         /// <summary>Writes the next row with one style for all of its cells.</summary>
         /// <param name="values">The values, one per column. A null value leaves its cell empty.</param>
         /// <param name="style">Style for the cells of this row. Null keeps the default look.</param>
-        public void WriteRow(IEnumerable<object?> values, CellStyle? style)
+        public void WriteRow(IEnumerable<object?> values, CellStyle? style = null)
         {
             if (_disposed)
             {
@@ -127,21 +127,38 @@ namespace Doxa.Labs.Excel.Models
 
             StreamWriter w = Start();
             int row = RowCount + 1;
-            int column = 0;
-            XlsxWriter.WriteRowStart(w, row, 0);
-            foreach (object? value in values)
+            int linksBefore = _sheet.Hyperlinks.Count;
+
+            // Resolve the whole row first: a bad value must not leave half a row in the file.
+            var cells = new List<(string Reference, CellModel Cell)>();
+            try
             {
-                column++;
-                if (column > ExcelLimits.MaxColumns)
+                int column = 0;
+                foreach (object? value in values)
                 {
-                    throw new ArgumentException($"Row {row} has more than {ExcelLimits.MaxColumns} columns, the Excel limit.", nameof(values));
+                    column++;
+                    if (column > ExcelLimits.MaxColumns)
+                    {
+                        throw new ArgumentException($"Row {row} has more than {ExcelLimits.MaxColumns} columns, the Excel limit.", nameof(values));
+                    }
+                    if (value == null)
+                    {
+                        continue;
+                    }
+                    string reference = CellReference.Create(column, row);
+                    cells.Add((reference, SheetBuilder.ResolveTyped(value, reference, style, _workbook, _sheet, CleanXmlText)));
                 }
-                if (value == null)
-                {
-                    continue;
-                }
-                string reference = CellReference.Create(column, row);
-                CellModel cell = SheetBuilder.ResolveTyped(value, reference, style, _workbook, _sheet, CleanXmlText);
+            }
+            catch
+            {
+                // links of the rejected row are not written either
+                _sheet.Hyperlinks.RemoveRange(linksBefore, _sheet.Hyperlinks.Count - linksBefore);
+                throw;
+            }
+
+            XlsxWriter.WriteRowStart(w, row, 0);
+            foreach (var (reference, cell) in cells)
+            {
                 XlsxWriter.WriteCell(w, reference, cell, null);
             }
             w.Write("</row>");
@@ -174,6 +191,8 @@ namespace Doxa.Labs.Excel.Models
 
             try
             {
+                // check user input before writing the end of the file
+                Properties.Validate();
                 StreamWriter w = Start();
                 // rules added after the first row still count: they are written at the end of the sheet
                 _sheet.ApplyLateOptions(Options, _workbook.Styles);

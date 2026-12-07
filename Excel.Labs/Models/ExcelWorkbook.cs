@@ -83,13 +83,7 @@ namespace Doxa.Labs.Excel.Models
 
         private WorkbookModel Build()
         {
-            foreach (string? value in new[] { Properties.Title, Properties.Subject, Properties.Author, Properties.Company, Properties.Keywords })
-            {
-                if (value != null)
-                {
-                    XmlText.EnsureValid(value, "A document property");
-                }
-            }
+            Properties.Validate();
             var model = new WorkbookModel { Properties = Properties };
             if (_sheets.Count == 0)
             {

@@ -40,10 +40,13 @@ namespace Doxa.Labs.Excel.Internal
 
             using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
             {
+                int nextShapeBlock = 1;
                 for (int i = 0; i < workbook.Sheets.Count; i++)
                 {
                     SheetModel sheet = workbook.Sheets[i];
                     int number = i + 1;
+                    int firstShapeBlock = nextShapeBlock;
+                    nextShapeBlock += NoteShapeBlocks(sheet);
                     var rels = SheetRelationships.For(sheet, number);
                     WritePart(zip, $"xl/worksheets/sheet{number}.xml", w => WriteSheet(w, sheet, rels, sharedStrings));
                     if (rels.Items.Count > 0)
@@ -58,7 +61,7 @@ namespace Doxa.Labs.Excel.Internal
                     {
                         string author = workbook.Properties?.Author ?? "Author";
                         WritePart(zip, $"xl/comments{number}.xml", w => WriteComments(w, sheet, author));
-                        WritePart(zip, $"xl/drawings/vmlDrawing{number}.vml", w => WriteNoteShapes(w, sheet, number), xmlDeclaration: false);
+                        WritePart(zip, $"xl/drawings/vmlDrawing{number}.vml", w => WriteNoteShapes(w, sheet, firstShapeBlock), xmlDeclaration: false);
                     }
                 }
 
@@ -559,19 +562,30 @@ namespace Doxa.Labs.Excel.Internal
         }
 
         /// <summary>The legacy VML shapes Excel uses to draw note boxes.</summary>
-        private static void WriteNoteShapes(TextWriter w, SheetModel sheet, int sheetNumber)
+        /// <summary>Shape ids come in blocks of 1024; a block holds at most 1023 shapes.</summary>
+        internal static int NoteShapeBlocks(SheetModel sheet) => sheet.Notes.Count == 0 ? 0 : (sheet.Notes.Count - 1) / 1023 + 1;
+
+        private static void WriteNoteShapes(TextWriter w, SheetModel sheet, int firstBlock)
         {
+            int blocks = NoteShapeBlocks(sheet);
+            var blockList = new List<string>();
+            for (int b = 0; b < blocks; b++)
+            {
+                blockList.Add((firstBlock + b).ToString(CultureInfo.InvariantCulture));
+            }
+
             w.Write("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">");
-            w.Write($"<o:shapelayout v:ext=\"edit\"><o:idmap v:ext=\"edit\" data=\"{sheetNumber}\"/></o:shapelayout>");
+            w.Write($"<o:shapelayout v:ext=\"edit\"><o:idmap v:ext=\"edit\" data=\"{string.Join(",", blockList)}\"/></o:shapelayout>");
             w.Write("<v:shapetype id=\"_x0000_t202\" coordsize=\"21600,21600\" o:spt=\"202\" path=\"m,l,21600r21600,l21600,xe\">");
             w.Write("<v:stroke joinstyle=\"miter\"/><v:path gradientshapeok=\"t\" o:connecttype=\"rect\"/></v:shapetype>");
-            int shapeId = sheetNumber * 1024;
+            int index = -1;
             foreach (NoteModel note in sheet.Notes)
             {
-                shapeId++;
+                index++;
+                int shapeId = (firstBlock + index / 1023) * 1024 + index % 1023 + 1;
                 int row = note.Row - 1;
                 int column = note.Column - 1;
-                w.Write($"<v:shape id=\"_x0000_s{shapeId}\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:59.25pt;margin-top:1.5pt;width:108pt;height:59.25pt;z-index:{shapeId - sheetNumber * 1024};visibility:hidden\" fillcolor=\"#ffffe1\" o:insetmode=\"auto\">");
+                w.Write($"<v:shape id=\"_x0000_s{shapeId}\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:59.25pt;margin-top:1.5pt;width:108pt;height:59.25pt;z-index:{index + 1};visibility:hidden\" fillcolor=\"#ffffe1\" o:insetmode=\"auto\">");
                 w.Write("<v:fill color2=\"#ffffe1\"/><v:shadow on=\"t\" color=\"black\" obscured=\"t\"/><v:path o:connecttype=\"none\"/>");
                 w.Write("<v:textbox style=\"mso-direction-alt:auto\"><div style=\"text-align:left\"></div></v:textbox>");
                 w.Write("<x:ClientData ObjectType=\"Note\"><x:MoveWithCells/><x:SizeWithCells/>");

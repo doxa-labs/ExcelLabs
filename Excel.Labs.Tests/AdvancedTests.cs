@@ -72,7 +72,7 @@ namespace Excel.Labs.Tests
                 o.Print.FitToPageWidth = true;
                 o.Print.CenterHorizontally = true;
                 o.Print.RepeatHeaderRows = 2;
-                o.Print.Header = "Sales & Report";
+                o.Print.Header = "Sales && Report";
                 o.Print.Footer = "&RPage &P of &N";
             });
 
@@ -85,7 +85,7 @@ namespace Excel.Labs.Tests
                 Assert.Equal(1u, setup.FitToWidth!.Value);
                 Assert.Equal(0u, setup.FitToHeight!.Value);
                 Assert.True(ws.Elements<PrintOptions>().Single().HorizontalCentered!.Value);
-                Assert.Equal("&CSales & Report", ws.Elements<HeaderFooter>().Single().OddHeader!.Text);
+                Assert.Equal("&CSales && Report", ws.Elements<HeaderFooter>().Single().OddHeader!.Text);
                 Assert.Equal("&RPage &P of &N", ws.Elements<HeaderFooter>().Single().OddFooter!.Text);
 
                 var titles = doc.WorkbookPart!.Workbook!.DefinedNames!.Elements<DefinedName>().Single();
@@ -322,6 +322,90 @@ namespace Excel.Labs.Tests
             {
                 File.WriteAllBytes(dir.File("e"), buffer.ToArray());
                 XlsxAssert.IsValid(dir.File("e"));
+            }
+        }
+
+        [Fact]
+        public void StreamWriter_WriteRowWithList_WritesEachValue()
+        {
+            var buffer = new MemoryStream();
+            using (var writer = new ExcelStreamWriter(buffer))
+            {
+                var values = new List<object?> { 1, "a", null, 2.5 };
+                writer.WriteRow(values);
+            }
+            using (var dir = new TempFolder())
+            {
+                File.WriteAllBytes(dir.File("l"), buffer.ToArray());
+                var read = XlsxAssert.ReadCells(dir.File("l"));
+                Assert.Equal(("n", "1"), read["A1"]);
+                Assert.Equal(("inlineStr", "a"), read["B1"]);
+                Assert.Equal(("n", "2.5"), read["D1"]);
+            }
+        }
+
+        [Fact]
+        public void StreamWriter_RejectedRow_LeavesFileValid()
+        {
+            var buffer = new MemoryStream();
+            using (var writer = new ExcelStreamWriter(buffer))
+            {
+                writer.WriteRow(1, "ok");
+                Assert.Throws<ArgumentException>(() => writer.WriteRow(2, new ExcelLink("https://example.com"), "bad\u0001"));
+                writer.WriteRow(3, "after");
+                Assert.Equal(2, writer.RowCount);
+            }
+            using (var dir = new TempFolder())
+            {
+                File.WriteAllBytes(dir.File("r"), buffer.ToArray());
+                XlsxAssert.IsValid(dir.File("r"));
+                var read = XlsxAssert.ReadCells(dir.File("r"));
+                Assert.Equal(("inlineStr", "after"), read["B2"]);
+                using (var doc = SpreadsheetDocument.Open(dir.File("r"), false))
+                {
+                    Assert.Empty(doc.WorkbookPart!.WorksheetParts.Single().HyperlinkRelationships);
+                }
+            }
+        }
+
+        [Fact]
+        public void StreamWriter_InvalidProperty_ThrowsBeforeFinishing()
+        {
+            var writer = new ExcelStreamWriter(new MemoryStream());
+            writer.WriteRow(1);
+            writer.Properties.Title = "bad\u0001";
+            Assert.Throws<ArgumentException>(() => writer.Dispose());
+        }
+
+        [Fact]
+        public void ManyNotes_GetUniqueShapeIds()
+        {
+            var workbook = new ExcelWorkbook();
+            var first = workbook.AddSheet("First");
+            for (int i = 1; i <= 1500; i++)
+            {
+                first.Add(new Cellx(i, i, "A") { Note = "note " + i });
+            }
+            workbook.AddSheet("Second").Add(new Cellx(1, "x") { Note = "other" });
+
+            using (var dir = new TempFolder())
+            {
+                workbook.SaveFile("n", dir.Path);
+                using (var zip = new System.IO.Compression.ZipArchive(File.OpenRead(dir.File("n"))))
+                {
+                    var ids = new List<string>();
+                    var maps = new List<string>();
+                    foreach (var entry in zip.Entries.Where(e => e.FullName.EndsWith(".vml", StringComparison.Ordinal)))
+                    {
+                        string vml = new StreamReader(entry.Open()).ReadToEnd();
+                        ids.AddRange(System.Text.RegularExpressions.Regex.Matches(vml, "id=\"_x0000_s(\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value));
+                        maps.Add(System.Text.RegularExpressions.Regex.Match(vml, "data=\"([^\"]+)\"").Groups[1].Value);
+                    }
+                    Assert.Equal(1501, ids.Count);
+                    Assert.Equal(ids.Count, ids.Distinct().Count());
+                    Assert.Contains("1,2", maps);
+                    Assert.Contains("3", maps);
+                }
             }
         }
 

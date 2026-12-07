@@ -29,7 +29,7 @@ namespace Doxa.Labs.Excel.Models
 
         /// <summary>
         /// Page header text. Excel codes work: &amp;P page number, &amp;N page count, &amp;D date, &amp;A sheet name.
-        /// Text is centered unless it starts with &amp;L or &amp;R.
+        /// Write &amp;&amp; for a literal ampersand ("Sales &amp;&amp; Report"). Text is centered unless it starts with &amp;L or &amp;R.
         /// </summary>
         public string? Header { get; set; }
 
@@ -96,5 +96,17 @@ namespace Doxa.Labs.Excel.Models
 
         /// <summary>Keywords, for example "sales, 2026".</summary>
         public string? Keywords { get; set; }
+
+        /// <summary>Throws when a property holds a character Excel files cannot store.</summary>
+        internal void Validate()
+        {
+            foreach (string? value in new[] { Title, Subject, Author, Company, Keywords })
+            {
+                if (value != null)
+                {
+                    XmlText.EnsureValid(value, "A document property");
+                }
+            }
+        }
     }
 }
