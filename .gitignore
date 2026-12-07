@@ -338,3 +338,5 @@ ASALocalRun/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
+# Stale generated docs: GenerateDocumentationFile writes to bin/ and obj/
+Excel.Labs/Excel.Labs.xml
