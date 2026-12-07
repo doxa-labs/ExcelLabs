@@ -98,6 +98,11 @@ namespace Doxa.Labs.Excel.Internal
                     }
 
                     var font = styles.FontOf(cell.Value.Style);
+                    if (font.WrapText)
+                    {
+                        // wrapped text fits any width: measuring it would undo the wrapping
+                        continue;
+                    }
                     int length = cell.Value.Kind == CellKind.Number
                         ? DisplayLength.OfNumber(cell.Value.Text, font.NumberFormat)
                         : DisplayLength.OfText(cell.Value.Text);

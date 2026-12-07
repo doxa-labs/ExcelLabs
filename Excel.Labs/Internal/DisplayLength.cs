@@ -48,6 +48,21 @@ namespace Doxa.Labs.Excel.Internal
             // only the positive section matters for an estimate
             string section = format!.Split(';')[0];
 
+            int exponent = section.IndexOfAny(new[] { 'E', 'e' });
+            if (exponent > 0 && exponent + 1 < section.Length && (section[exponent + 1] == '+' || section[exponent + 1] == '-'))
+            {
+                // scientific: mantissa as formatted, then "E+" and the exponent digits
+                int exponentDigits = 0;
+                for (int i = exponent + 2; i < section.Length && (section[i] == '0' || section[i] == '#'); i++)
+                {
+                    exponentDigits++;
+                }
+                double magnitude = Math.Abs(value);
+                int power = magnitude > 0 ? (int)Math.Abs(Math.Floor(Math.Log10(magnitude))) : 0;
+                int powerDigits = power.ToString(CultureInfo.InvariantCulture).Length;
+                return OfNumber("1", section.Substring(0, exponent)) + (value < 0 ? 1 : 0) + 2 + Math.Max(exponentDigits, powerDigits);
+            }
+
             if (IsDateFormat(section))
             {
                 // dates show about as many characters as the format has; long names add some

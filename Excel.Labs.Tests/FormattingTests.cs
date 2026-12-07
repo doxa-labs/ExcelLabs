@@ -257,6 +257,25 @@ namespace Excel.Labs.Tests
             });
         }
 
+        [Fact]
+        public void AutoFit_IgnoresWrappedText()
+        {
+            var wrap = new CellStyle { WrapText = true };
+            var cells = new List<Cellx> { new Cellx(1, new string('x', 400)) { Style = wrap }, new Cellx(2, "Short", "A") };
+
+            SaveAndInspect(cells, new SheetOptions { AutoFitColumns = true }, (wb, ws) =>
+                Assert.Equal(8.43, ws.Descendants<Column>().Single(c => c.Min!.Value == 1).Width!.Value));
+        }
+
+        [Fact]
+        public void TooManyDistinctStyles_ThrowsClearError()
+        {
+            var cells = Enumerable.Range(0, 64001)
+                .Select(i => new Cellx(i + 1, "x", "A") { Style = new CellStyle { FillColor = (i * 7).ToString("X6") } });
+            var ex = Assert.Throws<InvalidOperationException>(() => ExcelLabs.ToBytes("S", cells));
+            Assert.Contains("64000", ex.Message);
+        }
+
         [Theory]
         [InlineData("A1:C3", "B2:D4")]
         [InlineData("A1:C1", "C1:C5")]

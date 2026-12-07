@@ -16,6 +16,9 @@ namespace Doxa.Labs.Excel.Internal
         public const string DefaultFontName = "Calibri";
         public const double DefaultFontSize = 11;
 
+        /// <summary>Excel's limit on cell formats per workbook.</summary>
+        public const int MaxCellFormats = 64000;
+
         private readonly IndexedSet _fonts = new IndexedSet();
         private readonly IndexedSet _fills = new IndexedSet();
         private readonly IndexedSet _borders = new IndexedSet();
@@ -23,7 +26,7 @@ namespace Doxa.Labs.Excel.Internal
         private readonly Dictionary<string, int> _numberFormats = new Dictionary<string, int>(StringComparer.Ordinal);
 
         // Font size, bold and number format of each registered cell format, for column auto-fit.
-        private readonly List<(double Size, bool Bold, string? NumberFormat)> _fontOfFormat = new List<(double, bool, string?)>();
+        private readonly List<(double Size, bool Bold, string? NumberFormat, bool WrapText)> _fontOfFormat = new List<(double, bool, string?, bool)>();
 
         public StyleTable()
         {
@@ -32,7 +35,7 @@ namespace Doxa.Labs.Excel.Internal
             _fills.Add("<fill><patternFill patternType=\"gray125\"/></fill>");
             _borders.Add("<border><left/><right/><top/><bottom/><diagonal/></border>");
             _cellFormats.Add("<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>");
-            _fontOfFormat.Add((DefaultFontSize, false, null));
+            _fontOfFormat.Add((DefaultFontSize, false, null, false));
         }
 
         /// <summary>Returns the cell format index for a style. Null means the default format, 0.</summary>
@@ -58,15 +61,20 @@ namespace Doxa.Labs.Excel.Internal
                 + (alignment.Length > 0 ? " applyAlignment=\"1\">" + alignment + "</xf>" : "/>");
 
             int index = _cellFormats.Add(xf);
+            if (index >= MaxCellFormats)
+            {
+                throw new InvalidOperationException(
+                    $"The workbook uses more than {MaxCellFormats} different cell styles, the Excel limit. Reuse CellStyle objects for cells that look the same.");
+            }
             if (index == _fontOfFormat.Count)
             {
-                _fontOfFormat.Add((style.FontSize ?? DefaultFontSize, style.Bold, numberFormat == 0 ? null : style.NumberFormat));
+                _fontOfFormat.Add((style.FontSize ?? DefaultFontSize, style.Bold, numberFormat == 0 ? null : style.NumberFormat, style.WrapText));
             }
             return index;
         }
 
-        /// <summary>Font size, bold and number format of a registered cell format.</summary>
-        public (double Size, bool Bold, string? NumberFormat) FontOf(int cellFormat) => _fontOfFormat[cellFormat];
+        /// <summary>Font size, bold, number format and wrapping of a registered cell format.</summary>
+        public (double Size, bool Bold, string? NumberFormat, bool WrapText) FontOf(int cellFormat) => _fontOfFormat[cellFormat];
 
         public void Write(TextWriter w)
         {

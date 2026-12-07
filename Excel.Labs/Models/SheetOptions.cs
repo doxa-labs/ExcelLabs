@@ -85,8 +85,9 @@ namespace Doxa.Labs.Excel.Models
         }
 
         /// <summary>
-        /// Merges a range into one cell, for example a title over "A1:E1". The value and style of the
-        /// top-left cell are shown. Ranges cannot overlap.
+        /// Merges a range into one cell, for example a title over "A1:E1". Excel shows only the value of the
+        /// top-left cell: values in the other cells stay in the file but are hidden. Give those cells an empty
+        /// value with the same style to carry a fill or border across the title. Ranges cannot overlap.
         /// </summary>
         /// <param name="range">A range such as "A1:E1".</param>
         public SheetOptions Merge(string range)

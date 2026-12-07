@@ -16,6 +16,8 @@ namespace Excel.Labs.Tests
         [InlineData("1234", null, 4)]
         [InlineData("0.123456789012345", null, 11)] // General shows at most 11 characters
         [InlineData("1E+300", "#,##0", 16)]
+        [InlineData("12345", "0.00E+00", 8)]         // 1.23E+04
+        [InlineData("-12345", "0.0E+0", 7)]          // -1.2E+04
         public void OfNumber_EstimatesFormattedLength(string value, string? format, int expected)
         {
             Assert.Equal(expected, DisplayLength.OfNumber(value, format));
