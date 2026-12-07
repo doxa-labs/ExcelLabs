@@ -90,6 +90,7 @@ namespace Doxa.Labs.Excel.Models
             {
                 SheetBuilder.Add(model, sheet.Name, sheet.Cells, CleanXmlText, sheet.Options, sheet.Tables);
             }
+            SheetBuilder.ValidateInternalLinks(model);
             return model;
         }
     }

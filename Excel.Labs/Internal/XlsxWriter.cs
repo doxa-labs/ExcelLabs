@@ -164,7 +164,8 @@ namespace Doxa.Labs.Excel.Internal
             for (int i = 0; i < t.Columns.Count; i++)
             {
                 w.Write($"<tableColumn id=\"{i + 1}\" name=\"");
-                XmlText.WriteAttribute(w, t.Columns[i]);
+                // escaped like the header cell text, so both decode to the same name
+                XmlText.WriteAttribute(w, EscapeOoxmlEscapes(t.Columns[i]));
                 w.Write("\"/>");
             }
             w.Write("</tableColumns>");

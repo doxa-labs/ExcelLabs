@@ -56,7 +56,8 @@ namespace Doxa.Labs.Excel.Models
 
         /// <summary>
         /// Creates a cell with a typed value: a number (int, long, double, decimal...), bool, DateTime,
-        /// DateTimeOffset, TimeSpan, <see cref="Formula"/> or <see cref="Link"/>. Other values are written as text.
+        /// DateTimeOffset, TimeSpan, <see cref="Formula"/> or <see cref="Link"/>. Other values, strings included,
+        /// are written as text without number detection, so "007" keeps its zeros.
         /// Dates get a date format unless the style sets one.
         /// </summary>
         /// <param name="rowIndex">Row number, starting from 1.</param>
@@ -66,15 +67,9 @@ namespace Doxa.Labs.Excel.Models
         {
             RowIndex = rowIndex;
             ColumnName = columnName;
-            if (value is string text)
-            {
-                _value = text;
-            }
-            else
-            {
-                _typedValue = value;
-                _value = ToText(value);
-            }
+            // A string here is explicit text: "007" stays "007". The string constructor detects numbers instead.
+            _typedValue = value;
+            _value = ToText(value);
         }
 
         /// <summary>True when the column name means "next column": the default "-1", null or empty.</summary>

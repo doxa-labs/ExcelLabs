@@ -196,6 +196,12 @@ namespace Doxa.Labs.Excel.Internal
                 case DateTimeOffset offset:
                     return Date(offset.DateTime, reference, style, styles);
 
+                case TimeSpan span when span < TimeSpan.Zero:
+                    // Excel cannot show negative times: keep them readable as text
+                    TimeSpan positive = span.Duration();
+                    return Text(string.Format(CultureInfo.InvariantCulture, "-{0:00}:{1:00}:{2:00}", (long)positive.TotalHours, positive.Minutes, positive.Seconds),
+                        reference, styles.Register(style));
+
                 case TimeSpan span:
                     return Number(span.TotalDays.ToString("R", CultureInfo.InvariantCulture),
                         styles.Register(style, NumberFormats.Duration));
@@ -244,6 +250,40 @@ namespace Doxa.Labs.Excel.Internal
             return Number(serial.ToString("R", CultureInfo.InvariantCulture), styles.Register(style, format));
         }
 
+        /// <summary>
+        /// Checks that links to "#Sheet!A1" name a sheet of the workbook. Runs after all sheets are built.
+        /// Targets without "!" may be table or range names and are not checked.
+        /// </summary>
+        public static void ValidateInternalLinks(WorkbookModel workbook)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (SheetModel sheet in workbook.Sheets)
+            {
+                names.Add(sheet.Name);
+            }
+
+            foreach (SheetModel sheet in workbook.Sheets)
+            {
+                foreach (HyperlinkModel link in sheet.Hyperlinks)
+                {
+                    int bang = link.Target.LastIndexOf('!');
+                    if (!link.IsInternal || bang <= 0)
+                    {
+                        continue;
+                    }
+                    string target = link.Target.Substring(0, bang);
+                    if (target.Length >= 2 && target[0] == '\'' && target[target.Length - 1] == '\'')
+                    {
+                        target = target.Substring(1, target.Length - 2).Replace("''", "'");
+                    }
+                    if (!names.Contains(target))
+                    {
+                        throw new ArgumentException($"The link in cell {sheet.Name}!{link.Reference} goes to sheet '{target}', which is not in the workbook.");
+                    }
+                }
+            }
+        }
+
         private static void AddLink(Link link, string reference, SheetModel sheet)
         {
             if (link.Target.Length > MaxLinkLength)
@@ -258,7 +298,8 @@ namespace Doxa.Labs.Excel.Internal
                 return;
             }
 
-            if (!Uri.TryCreate(link.Target, UriKind.Absolute, out Uri? uri))
+            bool explicitFile = link.Target.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
+            if (!Uri.TryCreate(link.Target, UriKind.Absolute, out Uri? uri) || (uri.IsFile && !explicitFile))
             {
                 throw new ArgumentException($"The link in cell {reference} is not an absolute address: '{link.Target}'. Use https://..., mailto:... or #Sheet!A1.");
             }

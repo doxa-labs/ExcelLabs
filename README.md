@@ -254,6 +254,7 @@ workbook.SaveFile("report", path);            // or workbook.ToBytes() / workboo
 | Cell without a column name | The column after the last used column of the same row |
 | Same cell twice | The last value wins |
 | `int`, `long`, `decimal`, `double`... | Number |
+| A `string` passed as `object`, or a string property in `AddTable` | Text as is: `"007"` keeps its zeros |
 | `bool` | TRUE / FALSE |
 | `DateTime`, `DateTimeOffset` | Date shown in the user's short date format (before 1900: text) |
 | `TimeSpan` | Duration such as 26:30:00 |

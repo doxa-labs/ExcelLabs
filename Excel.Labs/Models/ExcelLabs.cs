@@ -211,6 +211,7 @@ namespace Doxa.Labs.Excel.Models
         {
             var workbook = new WorkbookModel();
             SheetBuilder.Add(workbook, sheetName, cells, cleanXmlText, options, Array.Empty<TableDefinition>());
+            SheetBuilder.ValidateInternalLinks(workbook);
             return workbook;
         }
     }

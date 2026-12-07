@@ -394,6 +394,93 @@ namespace Excel.Labs.Tests
             });
         }
 
+        private sealed class Customer
+        {
+            public string Zip { get; set; } = "";
+            public string Code { get; set; } = "";
+        }
+
+        [Fact]
+        public void StringProperties_StayText()
+        {
+            var workbook = new ExcelWorkbook();
+            workbook.AddSheet("S").AddTable(new[] { new Customer { Zip = "01234", Code = "1e3" } });
+            Inspect(workbook, (doc, file) =>
+            {
+                var read = XlsxAssert.ReadCells(file);
+                Assert.Equal(("s", "01234"), read["A2"]);
+                Assert.Equal(("s", "1e3"), read["B2"]);
+            });
+
+            // the typed constructor keeps strings as text, the string constructor still detects numbers
+            Assert.Equal("007", new Cellx(1, (object)"007").Value);
+            byte[] bytes = ExcelLabs.ToBytes("S", new[] { new Cellx(1, (object)"007", "A"), new Cellx(1, "007", "B") });
+            using (var dir = new TempFolder())
+            {
+                System.IO.File.WriteAllBytes(dir.File("x"), bytes);
+                var read = XlsxAssert.ReadCells(dir.File("x"));
+                Assert.Equal(("s", "007"), read["A1"]);
+                Assert.Equal(("n", "7"), read["B1"]);
+            }
+        }
+
+        [Fact]
+        public void TableHeaderWithOoxmlEscape_MatchesTableColumn()
+        {
+            var data = new DataTable();
+            data.Columns.Add("code_x0041_", typeof(string));
+            data.Rows.Add("v");
+            var workbook = new ExcelWorkbook();
+            workbook.AddSheet("S").AddTable(data);
+            Inspect(workbook, (doc, file) =>
+            {
+                var column = SheetPart(doc, 0).TableDefinitionParts.Single().Table!.TableColumns!.Elements<TableColumn>().Single();
+                Assert.Equal("code_x005F_x0041_", column.Name!.Value);
+            });
+        }
+
+        [Fact]
+        public void NegativeDuration_IsText()
+        {
+            byte[] bytes = ExcelLabs.ToBytes("S", new[] { new Cellx(1, TimeSpan.FromMinutes(-90), "A"), new Cellx(1, new TimeSpan(-2, -3, -4, -5), "B") });
+            using (var dir = new TempFolder())
+            {
+                System.IO.File.WriteAllBytes(dir.File("t"), bytes);
+                var read = XlsxAssert.ReadCells(dir.File("t"));
+                Assert.Equal(("s", "-01:30:00"), read["A1"]);
+                Assert.Equal(("s", "-51:04:05"), read["B1"]);
+            }
+        }
+
+        [Theory]
+        [InlineData("/docs/readme")]
+        [InlineData("C:\\reports\\a.xlsx")]
+        public void PathLikeLink_Throws_OnEveryPlatform(string target)
+        {
+            Assert.Throws<ArgumentException>(() => ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link(target)) }));
+        }
+
+        [Fact]
+        public void ExplicitFileLink_IsAllowed()
+        {
+            ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link("file:///C:/reports/a.xlsx", "Report")) });
+        }
+
+        [Fact]
+        public void InternalLinkToMissingSheet_Throws()
+        {
+            var workbook = new ExcelWorkbook();
+            workbook.AddSheet("Data").Add(new Cellx(1, new Link("#'Totals 2026'!A1")));
+            var ex = Assert.Throws<ArgumentException>(() => workbook.ToBytes());
+            Assert.Contains("Totals 2026", ex.Message);
+
+            workbook.AddSheet("Totals 2026");
+            workbook.ToBytes();
+
+            // targets without a sheet (table or range names) are not checked
+            ExcelLabs.ToBytes("S", new[] { new Cellx(1, new Link("#Products")) });
+        }
+
         [Fact]
         public void SaveList_OneLiner()
         {
