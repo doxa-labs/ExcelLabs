@@ -2,13 +2,14 @@
 
 ## Supported versions
 
+Only the latest release on [NuGet](https://www.nuget.org/packages/Excel.Labs) gets security fixes. A fix ships as a new patch or minor release.
+
 | Version | Security fixes |
 | :-- | :-- |
-| 4.x | ✅ Yes |
-| 3.0.x | ✅ Until the first 4.x release is on NuGet. v4 keeps the v3 public API, so upgrading is the fix path after that. |
-| < 3.0 | ❌ No. Upgrade to the latest version. |
+| Latest release | ✅ Yes |
+| Older releases | ❌ No. Upgrade to the latest release. |
 
-Fixes go into the latest minor release of a supported major version. We do not patch older minor releases.
+Users of v3 can move to v4 without code changes: v4 keeps the v3 public API.
 
 ## Reporting a vulnerability
 
@@ -41,7 +42,7 @@ Please keep the details private until the advisory is published.
 Excel.Labs writes `.xlsx` files and has no package dependencies. These are in scope:
 
 - writing outside the target folder (path traversal through `title` or `path`),
-- XML or formula injection that the library should escape,
+- XML injection, or a string that ends up as a formula (a string becomes text or a plain number, never a formula, also when it starts with `=`, `+`, `-` or `@`; only `ExcelFormula` writes a formula),
 - generated files that Excel or other readers treat as harmful,
 - crashes or unbounded memory use caused by input data.
 
