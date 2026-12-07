@@ -3,7 +3,7 @@ name: Release to NuGet
 # Publishes Excel.Labs to nuget.org with Trusted Publishing: GitHub gives this workflow a short-lived
 # OIDC token, nuget.org trades it for an API key that lives one hour. No API key is stored in the repository.
 #
-# Release:   git tag v4.3.0 && git push origin v4.3.0   (the tag must match <Version> in Excel.Labs.csproj)
+# Release:   git tag v4.3.0 && git push origin v4.3.0   (tag a commit on master; the tag must match <Version>)
 # Dry run:   Actions > Release to NuGet > Run workflow   (builds, tests and packs, publishes nothing)
 #
 # One-time setup:
@@ -31,6 +31,17 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # full history, to check the tag is on master
+
+      - name: Check the tagged commit is on master
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_REF_NAME points to a commit that is not on master. Merge the change through a PR first, then tag master."
+            exit 1
+          fi
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -62,8 +73,10 @@ jobs:
 
       - name: Check the package has no dependencies
         shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          nupkg="artifacts/Excel.Labs.${{ steps.version.outputs.version }}.nupkg"
+          nupkg="artifacts/Excel.Labs.$VERSION.nupkg"
           test -f "$nupkg" || { echo "::error::$nupkg was not created"; exit 1; }
           test -f "${nupkg%.nupkg}.snupkg" || { echo "::error::Symbol package was not created"; exit 1; }
           if unzip -p "$nupkg" Excel.Labs.nuspec | grep -q "<dependency "; then
@@ -80,8 +93,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    # only a version tag publishes; a manual run stops after packing
-    if: github.ref_type == 'tag'
+    # only a pushed version tag publishes; a manual run stops after packing
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: pack
     runs-on: ubuntu-latest
     environment: nuget
@@ -111,18 +124,27 @@ jobs:
 
       - name: Push to nuget.org
         # the matching .snupkg next to the .nupkg is pushed to the symbol server too
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ needs.pack.outputs.version }}
         run: |
-          dotnet nuget push "artifacts/Excel.Labs.${{ needs.pack.outputs.version }}.nupkg" \
-            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+          dotnet nuget push "artifacts/Excel.Labs.$VERSION.nupkg" \
+            --api-key "$NUGET_API_KEY" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
 
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.pack.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" artifacts/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Excel.Labs ${{ needs.pack.outputs.version }}" \
-            --generate-notes \
-            --verify-tag
+          # a re-run after a successful push only refreshes the assets
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Excel.Labs $VERSION" \
+              --generate-notes \
+              --verify-tag
+          fi
