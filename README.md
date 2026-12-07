@@ -28,8 +28,66 @@ ExcelLabs is an Excel Helper library written in C#.
 This tool provides a C# based solution to create Excel files without complex queries. This package supports Android, iOS, Linux, macOS and Windows.
 
 - **Zero dependencies** since v4.0.0: the package writes the .xlsx format itself. No DocumentFormat.OpenXml, no System.IO.Packaging.
-- **Tiny:** the whole library is a ~25 KB DLL.
-- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.1+, .NET Core 2.0+, .NET 5 to .NET 10, Mono, Xamarin and Unity.
+- **Small:** one DLL of about 100 KB. v3 pulled about 8.5 MB of OpenXml assemblies into every app.
+- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5 to .NET 10, Mono, Xamarin and Unity.
+- **Styles and layout:** fonts, colors, borders, number formats, merged titles, frozen panes, auto-fit columns.
+- **Data:** several sheets, Excel tables from `List<T>` or `DataTable`, typed values, formulas, links.
+- **Rules and output:** conditional formats, dropdowns, notes, printing, sheet protection, and a streaming writer for millions of rows.
+
+### Platform support
+Microsoft ends support for each .NET version on a fixed date. Many apps keep running on those versions for years, so **Excel.Labs keeps supporting them**. The package targets .NET Standard 2.0. CI runs the tests on .NET Framework 4.7.2, .NET 8 and .NET 10, and builds the .NET 5, 6 and 7 demo apps.
+
+In the chart, each section has two bars. **Microsoft** is Microsoft's support window; a finished (faded) bar means that support has ended. **Excel.Labs** is our support, which goes on after Microsoft stops. Bars that reach the end of 2029 have no fixed end date: 2029 is only the edge of the chart.
+
+```mermaid
+gantt
+    title Microsoft support vs Excel.Labs support
+    dateFormat YYYY-MM-DD
+    axisFormat %Y
+    todayMarker stroke-width:3px,stroke:#d33
+
+    section .NET Framework 4.6.2
+    Microsoft      :        2016-08-02, 2027-01-12
+    Excel.Labs     :active, 2019-09-02, 2029-12-31
+    section .NET Framework 4.7.2 / 4.8
+    Microsoft (follows Windows, no end date) : 2018-04-30, 2029-12-31
+    Excel.Labs     :active, 2019-09-02, 2029-12-31
+    section .NET Core 2.1 / 3.1
+    Microsoft      :done,   2018-05-30, 2022-12-13
+    Excel.Labs (since .NET Standard 2.0 release) :active, 2019-09-02, 2029-12-31
+    section .NET 5
+    Microsoft      :done,   2020-11-10, 2022-05-10
+    Excel.Labs     :active, 2021-02-22, 2029-12-31
+    section .NET 6
+    Microsoft      :done,   2021-11-08, 2024-11-12
+    Excel.Labs     :active, 2021-11-30, 2029-12-31
+    section .NET 7
+    Microsoft      :done,   2022-11-08, 2024-05-14
+    Excel.Labs     :active, 2023-03-28, 2029-12-31
+    section .NET 8
+    Microsoft      :done,   2023-11-14, 2026-11-10
+    Excel.Labs     :active, 2024-06-11, 2029-12-31
+    section .NET 9
+    Microsoft      :done,   2024-11-12, 2026-11-10
+    Excel.Labs     :active, 2024-11-12, 2029-12-31
+    section .NET 10
+    Microsoft      :        2025-11-11, 2028-11-14
+    Excel.Labs     :active, 2026-06-03, 2029-12-31
+```
+
+| Runtime | Microsoft support ends | Excel.Labs | How we check it |
+| :-- | :-- | :-- | :-- |
+| .NET Framework 4.6.2 | 12 Jan 2027 | ✅ Supported | Same build as 4.7.2 |
+| .NET Framework 4.7.2 / 4.8 / 4.8.1 | With Windows | ✅ Supported | Tests run on net472, demo app |
+| .NET Core 2.1 / 3.1 | Ended 2021 / 2022 | ✅ Supported since the .NET Standard 2.0 release (Sep 2019) | .NET Standard 2.0 build |
+| .NET 5 | Ended May 2022 | ✅ Supported | Demo app |
+| .NET 6 | Ended Nov 2024 | ✅ Supported | Demo app |
+| .NET 7 | Ended May 2024 | ✅ Supported | Demo app |
+| .NET 8 (LTS) | Ended Nov 2026 | ✅ Supported | Tests run on net8.0, demo app |
+| .NET 9 | Ended Nov 2026 | ✅ Supported | .NET Standard 2.0 build |
+| .NET 10 (LTS) | Nov 2028 | ✅ Supported | Tests run on net10.0, demo app |
+
+Excel.Labs versions over the years: v1 (2019, first .NET Standard 2.0 release), v2 (2021, .NET 5), v3 (2024, OpenXml 3, .NET 8), v3.0.4 (June 2026, .NET 10), v4 (December 2026, no dependencies).
 
 ### Installation
 
@@ -329,4 +387,4 @@ Please visit https://github.com/doxa-labs/ExcelLabs or http://doxalabs.co.uk
 
 ### License
 
-Excel Labs is released under the MIT license.
+Excel Labs is released under the [MIT license](LICENSE).

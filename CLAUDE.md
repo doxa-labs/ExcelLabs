@@ -18,7 +18,7 @@ dotnet run --project Excel.Labs.NET10Demo   # run the current demo; writes an .x
 - `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 4.3.0) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
 - The library uses `GenerateDocumentationFile`, so XML doc comments are required on public members.
 - `Excel.Labs.Tests` (xUnit) references `DocumentFormat.OpenXml` only to validate generated files against the official schema (`XlsxAssert.IsValid`). That dependency must never move into the library.
-- End-of-life demo targets (net5/6/7, net472) are kept on purpose: the library promises support for old runtimes.
+- End-of-life demo targets (net5/6/7, net472) are kept on purpose: the library promises support for old runtimes. The README "Platform support" chart (mermaid gantt) and table list Microsoft end dates; update both when a new .NET version ships or a support date passes.
 
 ## Architecture
 
