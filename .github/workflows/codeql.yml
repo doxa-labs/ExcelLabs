@@ -5,12 +5,20 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   schedule:
     # Mondays 05:00 UTC: new CodeQL queries also run on code that did not change
     - cron: '0 5 * * 1'
 
 permissions:
   contents: read
+
+# A new push to a PR cancels its older, still running analysis
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
