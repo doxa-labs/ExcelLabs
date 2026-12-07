@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # NuGet: Dependabot reads ExcelLabs.sln at the root and every project in it:
+  # Excel.Labs.Tests, the library (build-only packages) and the demo apps.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      xunit:
+        patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
+
+  # GitHub Actions used by the workflows in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
