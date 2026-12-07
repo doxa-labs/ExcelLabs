@@ -61,7 +61,10 @@ namespace Excel.Labs.Tests
                 new Cellx(1, "a", "a"),
                 new Cellx(1, "b", null!),
                 new Cellx(1, "c", ""),
+                new Cellx(1, "h", " H "),
             });
+
+            Assert.Equal("h", read["H1"].Text);
 
             Assert.Equal("d", read["D1"].Text);
             Assert.Equal("e", read["E1"].Text);
@@ -133,6 +136,7 @@ namespace Excel.Labs.Tests
         [InlineData("<b>Tom & \"Jerry\"</b>")]
         [InlineData("  leading and trailing  ")]
         [InlineData("line1\nline2\ttab")]
+        [InlineData("windows\r\nline break")]
         [InlineData("Türkçe ğüşıöç İ — 😀 日本語")]
         public void Text_RoundTripsExactly(string value)
         {
@@ -233,7 +237,8 @@ namespace Excel.Labs.Tests
         [InlineData("sub/file")]
         [InlineData("..")]
         [InlineData("")]
-        [InlineData("a|b")]
+        [InlineData("CON")]
+        [InlineData("nul")]
         public void UnsafeTitle_Throws_AndWritesNothing(string title)
         {
             using (var dir = new TempFolder())

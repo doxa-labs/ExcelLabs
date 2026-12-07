@@ -37,6 +37,8 @@ namespace Doxa.Labs.Excel.Internal
                 case '&': return "&amp;";
                 case '<': return "&lt;";
                 case '>': return "&gt;";
+                // parsers turn a raw CR into LF, so keep it as a character reference
+                case (char)13: return "&#13;";
             }
 
             if (!attribute)

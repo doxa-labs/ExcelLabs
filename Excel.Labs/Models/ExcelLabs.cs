@@ -91,9 +91,22 @@ namespace Doxa.Labs.Excel.Models
             try
             {
                 string clean = System.Net.WebUtility.HtmlDecode(text);
-                clean = new string(clean.Where(ch => System.Xml.XmlConvert.IsXmlChar(ch)).ToArray());
+                var sb = new System.Text.StringBuilder(clean.Length);
+                for (int i = 0; i < clean.Length; i++)
+                {
+                    char ch = clean[i];
+                    if (char.IsHighSurrogate(ch) && i + 1 < clean.Length && char.IsLowSurrogate(clean[i + 1]))
+                    {
+                        // keep emoji and other characters outside the BMP
+                        sb.Append(ch).Append(clean[++i]);
+                    }
+                    else if (System.Xml.XmlConvert.IsXmlChar(ch))
+                    {
+                        sb.Append(ch);
+                    }
+                }
 
-                return clean;
+                return sb.ToString();
             }
             catch
             {
@@ -190,7 +203,7 @@ namespace Doxa.Labs.Excel.Models
                 return last + 1;
             }
 
-            int column = CellReference.ColumnIndex(item.ColumnName);
+            int column = CellReference.ColumnIndex(item.ColumnName.Trim());
             if (column == 0)
             {
                 throw new ArgumentException($"'{item.ColumnName}' is not a valid column name (row {item.RowIndex}). Use letters from A to XFD, or leave it empty for the next column.");
@@ -224,6 +237,10 @@ namespace Doxa.Labs.Excel.Models
             return new CellModel { Kind = CellKind.String, Text = value };
         }
 
+        // Windows device names. Rejected on every platform so a title behaves the same everywhere.
+        private static readonly Regex ReservedFileName =
+            new Regex(@"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         private static string ValidateTitle(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
@@ -234,7 +251,8 @@ namespace Doxa.Labs.Excel.Models
             // The title is a file name: separators or ".." would write outside the target folder.
             bool invalid = title.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
                 || title.IndexOf('/') >= 0 || title.IndexOf('\\') >= 0
-                || title == "." || title == "..";
+                || title == "." || title == ".."
+                || ReservedFileName.IsMatch(title);
             if (invalid)
             {
                 throw new ArgumentException($"Title '{title}' is not a valid file name. Remove path separators and characters such as : * ? \" < > |.", nameof(title));
