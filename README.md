@@ -35,9 +35,9 @@ This tool provides a C# based solution to create Excel files without complex que
 - **Rules and output:** conditional formats, dropdowns, notes, printing, sheet protection, and a streaming writer for millions of rows.
 
 ### Platform support
-Gray bars: Microsoft support that has ended. Light bars: Microsoft support still running. Blue bars: Excel.Labs support, which continues after Microsoft stops.
+Microsoft ends support for each .NET version on a fixed date. Many apps keep running on those versions for years, so **Excel.Labs keeps supporting them**. The package targets .NET Standard 2.0. CI runs the tests on .NET Framework 4.7.2, .NET 8 and .NET 10, and builds the .NET 5, 6 and 7 demo apps.
 
-Microsoft ends support for each .NET version on a fixed date. Many apps keep running on those versions for years, so **Excel.Labs keeps supporting them**. The package targets .NET Standard 2.0, and every release is tested on old and new runtimes.
+In the chart, each section has two bars. **Microsoft** is Microsoft's support window; a finished (faded) bar means that support has ended. **Excel.Labs** is our support, which goes on after Microsoft stops. Bars that reach the end of 2029 have no fixed end date: 2029 is only the edge of the chart.
 
 ```mermaid
 gantt
@@ -50,11 +50,11 @@ gantt
     Microsoft      :        2016-08-02, 2027-01-12
     Excel.Labs     :active, 2019-09-02, 2029-12-31
     section .NET Framework 4.7.2 / 4.8
-    Microsoft (with Windows) : 2018-04-30, 2029-12-31
+    Microsoft (follows Windows, no end date) : 2018-04-30, 2029-12-31
     Excel.Labs     :active, 2019-09-02, 2029-12-31
     section .NET Core 2.1 / 3.1
     Microsoft      :done,   2018-05-30, 2022-12-13
-    Excel.Labs     :active, 2019-09-02, 2029-12-31
+    Excel.Labs (since .NET Standard 2.0 release) :active, 2019-09-02, 2029-12-31
     section .NET 5
     Microsoft      :done,   2020-11-10, 2022-05-10
     Excel.Labs     :active, 2021-02-22, 2029-12-31
@@ -79,7 +79,7 @@ gantt
 | :-- | :-- | :-- | :-- |
 | .NET Framework 4.6.2 | 12 Jan 2027 | ✅ Supported | Same build as 4.7.2 |
 | .NET Framework 4.7.2 / 4.8 / 4.8.1 | With Windows | ✅ Supported | Tests run on net472, demo app |
-| .NET Core 2.1 / 3.1 | Ended 2021 / 2022 | ✅ Supported | .NET Standard 2.0 build |
+| .NET Core 2.1 / 3.1 | Ended 2021 / 2022 | ✅ Supported since the .NET Standard 2.0 release (Sep 2019) | .NET Standard 2.0 build |
 | .NET 5 | Ended May 2022 | ✅ Supported | Demo app |
 | .NET 6 | Ended Nov 2024 | ✅ Supported | Demo app |
 | .NET 7 | Ended May 2024 | ✅ Supported | Demo app |
