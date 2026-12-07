@@ -38,7 +38,7 @@
 
 ### Özellikler
 
-Bu kütüphane, karmaşık kod yazmadan C# ile Excel dosyası oluşturur. Android, iOS, Linux, macOS ve Windows'ta çalışır.
+Bu kütüphaneyle karmaşık kod yazmadan C# ile Excel dosyası oluşturursunuz. Android, iOS, Linux, macOS ve Windows'ta çalışır.
 
 - **Sıfır bağımlılık** (v4.0.0'dan beri): Paket .xlsx biçimini kendisi yazar. DocumentFormat.OpenXml ve System.IO.Packaging gerekmez.
 - **Küçük:** Yaklaşık 100 KB'lık tek bir DLL. v3, her uygulamaya yaklaşık 8,5 MB OpenXml derlemesi ekliyordu.
