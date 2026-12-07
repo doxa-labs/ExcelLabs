@@ -26,9 +26,18 @@ namespace Excel.Labs.Tests
         [InlineData("Tom &amp; Jerry", "Tom & Jerry")]
         [InlineData("bad\u0001char\u001F", "badchar")]
         [InlineData("Türkçe ğüşıöç", "Türkçe ğüşıöç")]
+        [InlineData("Great 😀 done", "Great 😀 done")]
         public void CleanTextForXml_RemovesInvalidCharacters(string? input, string expected)
         {
             Assert.Equal(expected, ExcelLabs.CleanTextForXml(input!));
+        }
+
+        [Fact]
+        public void CleanTextForXml_DropsLoneSurrogate()
+        {
+            // built at runtime: attribute data cannot carry a lone surrogate
+            string input = "lone " + (char)0xD800 + " surrogate";
+            Assert.Equal("lone  surrogate", ExcelLabs.CleanTextForXml(input));
         }
     }
 }

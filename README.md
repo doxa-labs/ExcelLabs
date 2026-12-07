@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="https://user-images.githubusercontent.com/602600/144003492-52eb4611-acaf-4f42-94bf-236b252264c8.png" style="max-width:100%;" height="140" />
 </p>
 
@@ -27,6 +27,10 @@ ExcelLabs is an Excel Helper library written in C#.
 
 This tool provides a C# based solution to create Excel files without complex queries. This package supports Android, iOS, Linux, macOS and Windows.
 
+- **Zero dependencies** since v4.0.0: the package writes the .xlsx format itself. No DocumentFormat.OpenXml, no System.IO.Packaging.
+- **Tiny:** the whole library is a ~25 KB DLL.
+- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.1+, .NET Core 2.0+, .NET 5 to .NET 10, Mono, Xamarin and Unity.
+
 ### Installation
 
 #### NuGet Package Manager
@@ -38,6 +42,16 @@ PM> Install-Package Excel.Labs
 ```C#
 > dotnet add package Excel.Labs
 ```
+
+#### Release Notes - v4.0.0 - December 2026
+- **No package dependencies:** DocumentFormat.OpenXml is removed. Your app no longer downloads ~8.5 MB of transitive packages.
+- **Fixed:** cells without a column name now get real references (A1, B1, ...) instead of an invalid `-1`.
+- **Fixed:** numbers no longer depend on the machine's culture. `1500.75` is a number, `1,500` stays text, so Excel never asks to repair the file.
+- **Fixed:** cells can be added in any order. Rows and columns are sorted for you.
+- **Safer:** the title must be a plain file name (no `..` or path separators). Invalid sheet names are made valid instead of corrupting the file.
+- **New:** `SaveToStream` and `ToBytes` to return files from web APIs without touching the disk.
+- **New:** `ColumnLetterToColumnIndex`, the reverse of `ColumnIndexToColumnLetter`.
+- The public API is unchanged. Existing code compiles and runs as before.
 
 #### Release Notes - v3.0.4 - June 2026
 - .NET 10 support
@@ -67,6 +81,10 @@ Optionals with June 2024 v3.0.3 Update
 4. Call XML-safe SaveFileWithCleanXmlText Function
 5. Call CleanTextForXml to clean not-allowed XML characters
 6. Call ColumnIndexToColumnLetter to Convert integer to Excel Column Letter like 1 to A
+
+New with December 2026 v4.0.0 Update
+7. Call ToBytes or SaveToStream to get the file without writing to disk
+8. Call ColumnLetterToColumnIndex to Convert Excel Column Letter to integer like AB to 28
 ```
 
 ```C#
@@ -130,7 +148,29 @@ Console.WriteLine("1 to column letter: " + excelColumnLetter1); // A
 // convert integer to Excel Column Letter like 1 to G
 string excelColumnLetter7 = ExcelLabs.ColumnIndexToColumnLetter(7);
 Console.WriteLine("7 to column letter: " + excelColumnLetter7); // G
+
+// v4.0.0: get the file as bytes, for example in an ASP.NET Core controller
+byte[] bytes = ExcelLabs.ToBytes(sheetName, cells);
+// return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "report.xlsx");
+
+// v4.0.0: or write it straight into any stream
+using (var stream = File.Create(Path.Combine(path, "report.xlsx")))
+{
+    ExcelLabs.SaveToStream(stream, sheetName, cells);
+}
+
+// v4.0.0: convert Excel Column Letter to integer like AB to 28
+int columnIndex = ExcelLabs.ColumnLetterToColumnIndex("AB"); // 28
 ```
+
+#### How values are written
+| Value | Written as |
+| :-- | :-- |
+| `"1500"`, `"-2.5"`, `"1e3"` | Number |
+| `"1,500"`, `"1,5"`, `"12abc"` | Text (numbers use the invariant format, whatever the machine's culture) |
+| `null` | Empty text (`"-"` in `SaveFileWithCleanXmlText`) |
+| Cell without a column name | The column after the last used column of the same row |
+| Same cell twice | The last value wins |
 
 #### Screenshot
 ![labs](https://user-images.githubusercontent.com/602600/108699615-7f46aa80-7516-11eb-9d46-ff845187ae87.jpg)

@@ -64,6 +64,26 @@ ExcelLabs.SaveFile(title, path, sheetName, cells);
 // call safe save function
 ExcelLabs.SaveFileWithCleanXmlText(title, path, sheetName, cells);
 
+// v4.0.0: numbers are culture independent, so "1,500" stays text and 1500 is a number
+cells.Add(new Cellx(4, "Invariant number"));
+cells.Add(new Cellx(4, "1500.75"));
+cells.Add(new Cellx(4, "Text with comma"));
+cells.Add(new Cellx(4, "1,500"));
+
+// v4.0.0: get the file as bytes, for example to return it from a web API
+byte[] bytes = ExcelLabs.ToBytes(sheetName, cells);
+File.WriteAllBytes(Path.Combine(path, title + " (bytes).xlsx"), bytes);
+Console.WriteLine("ToBytes: " + bytes.Length + " bytes");
+
+// v4.0.0: write into any stream, for example an HTTP response body
+using (var stream = File.Create(Path.Combine(path, title + " (stream).xlsx")))
+{
+    ExcelLabs.SaveToStream(stream, sheetName, cells);
+}
+
+// v4.0.0: convert column letters to a number like AB to 28
+Console.WriteLine("AB to column index: " + ExcelLabs.ColumnLetterToColumnIndex("AB")); // 28
+
 // clean not-allowed XML characters
 string safeToWriteText = ExcelLabs.CleanTextForXml(title + " safe");
 Console.WriteLine("Safe text: " + safeToWriteText);

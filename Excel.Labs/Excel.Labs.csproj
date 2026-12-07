@@ -3,10 +3,12 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
 		<RootNamespace>Doxa.Labs.Excel</RootNamespace>
+		<LangVersion>latest</LangVersion>
+		<Nullable>enable</Nullable>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<Version>3.0.4</Version>
+		<Version>4.0.0</Version>
 		<Authors>Doxa Labs Ltd</Authors>
 		<Company>Doxa Labs Ltd</Company>
 		<Product>Doxa Lab's Excel Tools</Product>
@@ -16,12 +18,8 @@
 		<RepositoryUrl>https://github.com/doxa-labs/ExcelLabs.git</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<NeutralLanguage>en</NeutralLanguage>
-		<PackageTags>Excel Office xls xlsx IO C# OpenXml Dataset .NETStandard</PackageTags>
-		<PackageReleaseNotes>.NET 10 &amp; .NET Framework Demo</PackageReleaseNotes>
+		<PackageTags>Excel Office xlsx spreadsheet IO C# zero-dependency .NETStandard</PackageTags>
+		<PackageReleaseNotes>v4.0.0: no package dependencies (DocumentFormat.OpenXml removed). Valid cell references for ordered columns, culture-independent numbers, cells in any order, SaveToStream, ToBytes and ColumnLetterToColumnIndex.</PackageReleaseNotes>
 	</PropertyGroup>
-
-	<ItemGroup>
-		<PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
-	</ItemGroup>
 
 </Project>
