@@ -5,9 +5,8 @@ updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly   # one batch a month keeps the PR list quiet
+    open-pull-requests-limit: 3
     groups:
       # Safe test-tool updates come in one PR. A major bump can drop
       # net472 or net8.0, so it comes alone.
@@ -23,9 +22,8 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly   # one batch a month keeps the PR list quiet
+    open-pull-requests-limit: 3
     groups:
       actions:
         patterns:

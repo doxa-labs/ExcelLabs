@@ -41,7 +41,8 @@ jobs:
       with:
         languages: csharp
         build-mode: manual
-        queries: security-and-quality
+        # Default query suite: security findings only. The code-quality notes of
+        # "security-and-quality" are left to code review.
     - name: Build with dotnet
       run: dotnet build --configuration Release
     - name: Perform CodeQL analysis
