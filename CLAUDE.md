@@ -15,21 +15,27 @@ dotnet run --project Excel.Labs.NET10Demo   # run the current demo; writes an .x
 ```
 
 - Building the full solution requires Windows/.NET Framework reference assemblies (the `Excel.Labs.Demo` project is old-style csproj targeting net472). Building just `Excel.Labs/Excel.Labs.csproj` needs only the .NET SDK.
-- `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 3.0.4) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
+- `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 4.0.0) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
 - The library uses `GenerateDocumentationFile`, so XML doc comments are required on public members.
 - `Excel.Labs.Tests` (xUnit) references `DocumentFormat.OpenXml` only to validate generated files against the official schema (`XlsxAssert.IsValid`). That dependency must never move into the library.
 - End-of-life demo targets (net5/6/7, net472) are kept on purpose: the library promises support for old runtimes.
 
 ## Architecture
 
-The entire library is three files in `Excel.Labs/Models/`, all in namespace `Doxa.Labs.Excel.Models` (note: namespace does not match the folder/assembly name):
+Since v4.0.0 the library has **no package dependencies**: it writes the .xlsx ZIP package itself with `System.IO.Compression`. Public types live in namespace `Doxa.Labs.Excel.Models` (the namespace does not match the folder/assembly name); the writer lives in `Doxa.Labs.Excel.Internal`.
 
-- `ExcelLabs.cs` — static API: `SaveFile` and `SaveFileWithCleanXmlText` (near-duplicate implementations; a change to one usually belongs in both), plus helpers `CleanTextForXml` and `ColumnIndexToColumnLetter`. Cell data type (Number vs String) is inferred from the string value.
-- `Cellx.cs` — the one data model: `{RowIndex, ColumnName, Value}`. `RowIndex` starts at 1 (0 throws `ZeroIndexException`). `ColumnName` of `"-1"` (the constructor default) means "auto/ordered column" rather than an explicit cell reference like `A1`.
-- `Exceptions.cs` — `ZeroIndexException`, `NullCellListException`.
+- `Models/ExcelLabs.cs`: static API. `SaveFile`, `SaveFileWithCleanXmlText`, `SaveToStream`, `ToBytes` all go through one `Build` step (cells → `WorkbookModel`) and then `XlsxWriter`. Helpers: `CleanTextForXml`, `ColumnIndexToColumnLetter`, `ColumnLetterToColumnIndex`.
+- `Models/Cellx.cs`: `{RowIndex, ColumnName, Value}`. `RowIndex` starts at 1 (lower throws `ZeroIndexException`). `ColumnName` of `"-1"` (the default), null or empty means "next column": after the last used column of that row.
+- `Models/Exceptions.cs`: `ZeroIndexException`, `NullCellListException`.
+- `Internal/WorkbookModel.cs`: sorted rows/columns per sheet (cells may arrive in any order; the same cell twice → last wins) and format limits.
+- `Internal/XlsxWriter.cs`: writes `[Content_Types].xml`, rels, `workbook.xml`, `styles.xml`, one `sheetN.xml` per sheet and `sharedStrings.xml` by hand.
+- `Internal/XmlText.cs`, `CellReference.cs`, `SheetNames.cs`: escaping/validation, A1 references, sheet name sanitizing.
 
-Cells passed to `SaveFile` are grouped into rows by consecutive `RowIndex` values, so the input list must be ordered by row.
+Rules the writer relies on:
+- A value is a Number only in the invariant xsd:double form (`1500`, `-2.5`, `1e3`); `"1,500"` stays text. Never use culture-aware parsing.
+- Every user string goes through `XmlText` escaping. Invalid XML characters throw in `SaveFile`; `SaveFileWithCleanXmlText` removes them.
+- The title is validated as a plain file name (no separators, no `..`) to prevent path traversal.
 
-Since OpenXml 3.0.3, `SpreadsheetDocument.Close()` is obsolete — use `Dispose()` (see comments in `ExcelLabs.cs`).
+Verify generated files with the tests (`XlsxAssert.IsValid` runs the official validator) and, on a machine with Excel, `tools/Test-InExcel.ps1`, which opens files in real Excel and reports any that need repair.
 
 When the public API changes, update the demo projects (at minimum `Excel.Labs.NET10Demo`) and the usage examples in `README.md`, which serves as the package documentation.

@@ -19,16 +19,22 @@
         public string Value { get; set; }
 
         /// <summary>
-        /// 
+        /// Creates a cell.
         /// </summary>
-        /// <param name="rowIndex"></param>
-        /// <param name="value"></param>
-        /// <param name="columnName"></param>
+        /// <param name="rowIndex">Row number, starting from 1.</param>
+        /// <param name="value">The value. Numbers in the invariant format (1500, -2.5) are written as numbers, the rest as text.</param>
+        /// <param name="columnName">Column letters such as "A" or "AB". Leave it out to put the cell after the last used column of the same row.</param>
         public Cellx(int rowIndex, string value, string columnName = "-1")
         {
             RowIndex = rowIndex;
             Value = value;
             ColumnName = columnName;
+        }
+
+        /// <summary>True when the column name means "next column": the default "-1", null or empty.</summary>
+        internal static bool IsOrdered(string? columnName)
+        {
+            return string.IsNullOrWhiteSpace(columnName) || columnName == "-1";
         }
     }
 }

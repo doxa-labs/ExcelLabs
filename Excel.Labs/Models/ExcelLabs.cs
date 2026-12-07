@@ -1,10 +1,10 @@
-﻿using System.IO;
-using System.Linq;
+﻿using System;
 using System.Collections.Generic;
-// OpenXml - NuGet
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Doxa.Labs.Excel.Internal;
 
 namespace Doxa.Labs.Excel.Models
 {
@@ -16,189 +16,72 @@ namespace Doxa.Labs.Excel.Models
         /// <summary>
         /// Gets data as a Cellx List format and Save the Excel file as .xlsx
         /// </summary>
-        /// <param name="title"></param>
-        /// <param name="path"></param>
-        /// <param name="sheetName"></param>
-        /// <param name="cells"></param>
+        /// <param name="title">File name without the .xlsx extension. It cannot contain path separators.</param>
+        /// <param name="path">The folder to write the file into.</param>
+        /// <param name="sheetName">Worksheet name. Characters Excel does not allow are replaced and the name is cut to 31 characters.</param>
+        /// <param name="cells">The cells to write. They can be in any order.</param>
+        /// <exception cref="NullCellListException">When <paramref name="cells"/> is null.</exception>
+        /// <exception cref="ZeroIndexException">When a cell has a RowIndex lower than 1.</exception>
+        /// <exception cref="ArgumentException">When the title, a column name or a value is not valid.</exception>
         public static void SaveFile(string title, string path, string sheetName, List<Cellx> cells)
         {
-            // check for null cell list
-            if (cells == null)
-            {
-                throw new NullCellListException("Cell List cannot be null.");
-            }
-
-            // check for rowindex == 0
-            if (cells.Exists(a => a.RowIndex == 0))
-            {
-                throw new ZeroIndexException("RowIndex should be greater than 0. It starts from 1.");
-            }
-
-            // generate the full path
-            string fullPath = Path.Combine(path, title + ".xlsx");
-
-            using (SpreadsheetDocument spreadsheetDocument = SpreadsheetDocument.Create(fullPath, SpreadsheetDocumentType.Workbook))
-            {
-                // add a WorkbookPart to the document.
-                WorkbookPart workbookpart = spreadsheetDocument.AddWorkbookPart();
-                workbookpart.Workbook = new Workbook();
-
-                // add a WorksheetPart to the WorkbookPart.
-                WorksheetPart worksheetPart = workbookpart.AddNewPart<WorksheetPart>();
-                SheetData sheetData = new SheetData();
-                worksheetPart.Worksheet = new Worksheet(sheetData);
-
-                // add Sheets to the Workbook.
-                Sheets sheets = spreadsheetDocument.WorkbookPart.Workbook.AppendChild<Sheets>(new Sheets());
-
-                // append a new worksheet and associate it with the workbook.
-                Sheet sheet = new Sheet()
-                {
-                    Id = spreadsheetDocument.WorkbookPart.GetIdOfPart(worksheetPart),
-                    SheetId = 1,
-                    Name = sheetName
-                };
-
-                int tempRow = 0;
-                Row row = new Row();
-                foreach (Cellx item in cells)
-                {
-                    if (tempRow != item.RowIndex)
-                    {
-                        if (tempRow != 0)
-                        {
-                            sheetData.Append(row);
-                        }
-
-                        // init row with row index
-                        row = new Row() { RowIndex = (uint)item.RowIndex };
-
-                        // save row index
-                        tempRow = item.RowIndex;
-                    }
-
-                    string cellReference = item.ColumnName + item.RowIndex;
-                    // columnName = -1 for ordered columns
-                    if (item.ColumnName == "-1")
-                    {
-                        cellReference = item.ColumnName;
-                    }
-
-                    row.Append(new Cell() { CellReference = cellReference, CellValue = new CellValue(item.Value), DataType = ResolveCellDataTypeOnValue(item.Value).Value });
-                }
-
-                // append last row
-                sheetData.Append(row);
-
-                sheets.Append(sheet);
-                workbookpart.Workbook.Save();
-
-                // close the document.
-                // Close() is obsolete on DocumentFormat.OpenXml 3.0.3 due to some crash
-                // Check for the details https://github.com/dotnet/Open-XML-SDK/releases/tag/v3.0.3
-                //spreadsheetDocument.Close();
-
-                // started using Dispose instead of Close with 3.0.3
-                spreadsheetDocument.Dispose();
-            }
+            Save(title, path, sheetName, cells, cleanXmlText: false);
         }
 
         /// <summary>
         /// Gets data as a Cellx List format and Save the Excel file as .xlsx + cleans potential not-allowed XML characters
         /// </summary>
-        /// <param name="title"></param>
-        /// <param name="path"></param>
-        /// <param name="sheetName"></param>
-        /// <param name="cells"></param>
+        /// <param name="title">File name without the .xlsx extension. It cannot contain path separators.</param>
+        /// <param name="path">The folder to write the file into.</param>
+        /// <param name="sheetName">Worksheet name. Characters Excel does not allow are replaced and the name is cut to 31 characters.</param>
+        /// <param name="cells">The cells to write. Each value passes through <see cref="CleanTextForXml"/>.</param>
+        /// <exception cref="NullCellListException">When <paramref name="cells"/> is null.</exception>
+        /// <exception cref="ZeroIndexException">When a cell has a RowIndex lower than 1.</exception>
+        /// <exception cref="ArgumentException">When the title or a column name is not valid.</exception>
         public static void SaveFileWithCleanXmlText(string title, string path, string sheetName, List<Cellx> cells)
         {
-            // check for null cell list
-            if (cells == null)
+            Save(title, path, sheetName, cells, cleanXmlText: true);
+        }
+
+        /// <summary>
+        /// Writes the .xlsx file into a stream, for example an HTTP response or a MemoryStream. The stream stays open.
+        /// </summary>
+        /// <param name="stream">A writable stream.</param>
+        /// <param name="sheetName">Worksheet name.</param>
+        /// <param name="cells">The cells to write. They can be in any order.</param>
+        /// <param name="cleanXmlText">True to pass each value through <see cref="CleanTextForXml"/>.</param>
+        public static void SaveToStream(Stream stream, string sheetName, IEnumerable<Cellx> cells, bool cleanXmlText = false)
+        {
+            if (stream == null)
             {
-                throw new NullCellListException("Cell List cannot be null.");
+                throw new ArgumentNullException(nameof(stream));
             }
 
-            // check for rowindex == 0
-            if (cells.Exists(a => a.RowIndex == 0))
+            WorkbookModel workbook = Build(sheetName, cells, cleanXmlText);
+            XlsxWriter.Write(stream, workbook);
+        }
+
+        /// <summary>
+        /// Returns the .xlsx file as a byte array, for example to return it from a web API.
+        /// </summary>
+        /// <param name="sheetName">Worksheet name.</param>
+        /// <param name="cells">The cells to write. They can be in any order.</param>
+        /// <param name="cleanXmlText">True to pass each value through <see cref="CleanTextForXml"/>.</param>
+        public static byte[] ToBytes(string sheetName, IEnumerable<Cellx> cells, bool cleanXmlText = false)
+        {
+            using (var buffer = new MemoryStream())
             {
-                throw new ZeroIndexException("RowIndex should be greater than 0. It starts from 1.");
-            }
-
-            // generate the full path
-            string fullPath = Path.Combine(path, title + ".xlsx");
-
-            using (SpreadsheetDocument spreadsheetDocument = SpreadsheetDocument.Create(fullPath, SpreadsheetDocumentType.Workbook))
-            {
-                // add a WorkbookPart to the document.
-                WorkbookPart workbookpart = spreadsheetDocument.AddWorkbookPart();
-                workbookpart.Workbook = new Workbook();
-
-                // add a WorksheetPart to the WorkbookPart.
-                WorksheetPart worksheetPart = workbookpart.AddNewPart<WorksheetPart>();
-                SheetData sheetData = new SheetData();
-                worksheetPart.Worksheet = new Worksheet(sheetData);
-
-                // add Sheets to the Workbook.
-                Sheets sheets = spreadsheetDocument.WorkbookPart.Workbook.AppendChild<Sheets>(new Sheets());
-
-                // append a new worksheet and associate it with the workbook.
-                Sheet sheet = new Sheet()
-                {
-                    Id = spreadsheetDocument.WorkbookPart.GetIdOfPart(worksheetPart),
-                    SheetId = 1,
-                    Name = sheetName
-                };
-
-                int tempRow = 0;
-                Row row = new Row();
-                foreach (Cellx item in cells)
-                {
-                    if (tempRow != item.RowIndex)
-                    {
-                        if (tempRow != 0)
-                        {
-                            sheetData.Append(row);
-                        }
-
-                        // init row with row index
-                        row = new Row() { RowIndex = (uint)item.RowIndex };
-
-                        // save row index
-                        tempRow = item.RowIndex;
-                    }
-
-                    string cellReference = item.ColumnName + item.RowIndex;
-                    // columnName = -1 for ordered columns
-                    if (item.ColumnName == "-1")
-                    {
-                        cellReference = item.ColumnName;
-                    }
-
-                    row.Append(new Cell() { CellReference = cellReference, CellValue = new CellValue(CleanTextForXml(item.Value)), DataType = ResolveCellDataTypeOnValue(item.Value).Value });
-                }
-
-                // append last row
-                sheetData.Append(row);
-
-                sheets.Append(sheet);
-                workbookpart.Workbook.Save();
-
-                // close the document.
-                // Close() is obsolete on DocumentFormat.OpenXml 3.0.3 due to some crash
-                // Check for the details https://github.com/dotnet/Open-XML-SDK/releases/tag/v3.0.3
-                //spreadsheetDocument.Close();
-
-                // started using Dispose instead of Close with 3.0.3
-                spreadsheetDocument.Dispose();
+                SaveToStream(buffer, sheetName, cells, cleanXmlText);
+                return buffer.ToArray();
             }
         }
 
         /// <summary>
         /// Cleans potential not-allowed XML characters
         /// </summary>
-        /// <param name="text"></param>
-        /// <returns></returns>
-        public static string CleanTextForXml(string text)
+        /// <param name="text">The text to clean. HTML entities such as &amp;amp; are decoded.</param>
+        /// <returns>The cleaned text, or "-" when the text is null or empty.</returns>
+        public static string CleanTextForXml(string? text)
         {
             if (string.IsNullOrEmpty(text))
             {
@@ -222,41 +105,141 @@ namespace Doxa.Labs.Excel.Models
         /// Convert integers to string like 1 to A, 2 to B, 3 to C. You can write your text in different columns by using this function
         /// Find details https://stackoverflow.com/questions/181596/how-to-convert-a-column-number-e-g-127-into-an-excel-column-e-g-aa
         /// </summary>
-        /// <param name="columnIndex"></param>
-        /// <returns></returns>
+        /// <param name="columnIndex">Column number, starting from 1.</param>
+        /// <returns>Column letters, or an empty string when the number is lower than 1.</returns>
         public static string ColumnIndexToColumnLetter(int columnIndex)
         {
-            var index = columnIndex;
-            var columnLetter = string.Empty;
-            int mod;
-
-            while (index > 0)
-            {
-                mod = (index - 1) % 26;
-                columnLetter = (char)(65 + mod) + columnLetter;
-                index = (index - mod) / 26;
-            }
-
-            return columnLetter;
+            return CellReference.ColumnLetters(columnIndex);
         }
 
         /// <summary>
-        /// Detects the correct value type
+        /// Convert column letters to a number like A to 1, Z to 26, AA to 27. Letters are not case sensitive.
         /// </summary>
-        /// <param name="text"></param>
-        /// <returns>Returns the correct value type</returns>
-        private static EnumValue<CellValues> ResolveCellDataTypeOnValue(string text)
+        /// <param name="columnLetter">Column letters, from A to XFD.</param>
+        /// <returns>Column number, or 0 when the letters are not a valid Excel column.</returns>
+        public static int ColumnLetterToColumnIndex(string columnLetter)
         {
-            int intVal;
-            double doubleVal;
-            if (int.TryParse(text, out intVal) || double.TryParse(text, out doubleVal))
+            return CellReference.ColumnIndex(columnLetter);
+        }
+
+        private static void Save(string title, string path, string sheetName, List<Cellx> cells, bool cleanXmlText)
+        {
+            // Build first: invalid input throws before any file is created.
+            WorkbookModel workbook = Build(sheetName, cells, cleanXmlText);
+            string fullPath = Path.Combine(path, ValidateTitle(title) + ".xlsx");
+
+            using (var file = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                return CellValues.Number;
+                XlsxWriter.Write(file, workbook);
             }
-            else
+        }
+
+        private static WorkbookModel Build(string sheetName, IEnumerable<Cellx>? cells, bool cleanXmlText)
+        {
+            // check for null cell list
+            if (cells == null)
             {
-                return CellValues.String;
+                throw new NullCellListException("Cell List cannot be null.");
             }
+
+            var sheet = new SheetModel(SheetNames.Sanitize(sheetName));
+
+            // ordered cells (no column name) go after the last used column of the same row
+            var lastColumnOfRow = new Dictionary<int, int>();
+
+            foreach (Cellx item in cells)
+            {
+                if (item == null)
+                {
+                    throw new NullCellListException("Cell List cannot contain null cells.");
+                }
+
+                // check for rowindex == 0
+                if (item.RowIndex < 1)
+                {
+                    throw new ZeroIndexException("RowIndex should be greater than 0. It starts from 1.");
+                }
+
+                if (item.RowIndex > ExcelLimits.MaxRows)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(cells), $"RowIndex {item.RowIndex} is above the Excel limit of {ExcelLimits.MaxRows} rows.");
+                }
+
+                int column = ResolveColumn(item, lastColumnOfRow);
+                lastColumnOfRow.TryGetValue(item.RowIndex, out int lastUsed);
+                lastColumnOfRow[item.RowIndex] = Math.Max(lastUsed, column);
+
+                string value = cleanXmlText ? CleanTextForXml(item.Value) : item.Value ?? "";
+                sheet.Set(item.RowIndex, column, ResolveCell(value, CellReference.Create(column, item.RowIndex)));
+            }
+
+            var workbook = new WorkbookModel();
+            workbook.Sheets.Add(sheet);
+            return workbook;
+        }
+
+        private static int ResolveColumn(Cellx item, Dictionary<int, int> lastColumnOfRow)
+        {
+            if (Cellx.IsOrdered(item.ColumnName))
+            {
+                lastColumnOfRow.TryGetValue(item.RowIndex, out int last);
+                if (last >= ExcelLimits.MaxColumns)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(item), $"Row {item.RowIndex} has more than {ExcelLimits.MaxColumns} columns, the Excel limit.");
+                }
+                return last + 1;
+            }
+
+            int column = CellReference.ColumnIndex(item.ColumnName);
+            if (column == 0)
+            {
+                throw new ArgumentException($"'{item.ColumnName}' is not a valid column name (row {item.RowIndex}). Use letters from A to XFD, or leave it empty for the next column.");
+            }
+            return column;
+        }
+
+        // xsd:double without the INF/NaN forms. Thousand separators and decimal commas are text.
+        private static readonly Regex NumberPattern =
+            new Regex(@"^\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Detects the correct value type. A value is a number only in the invariant format (1500, -2.5, 1e3),
+        /// so the result does not depend on the machine's culture.
+        /// </summary>
+        private static CellModel ResolveCell(string value, string reference)
+        {
+            if (NumberPattern.IsMatch(value)
+                && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                && !double.IsInfinity(number) && !double.IsNaN(number))
+            {
+                return new CellModel { Kind = CellKind.Number, Text = number.ToString("R", CultureInfo.InvariantCulture) };
+            }
+
+            XmlText.EnsureValid(value, $"The value of cell {reference}");
+            if (value.Length > ExcelLimits.MaxCellTextLength)
+            {
+                throw new ArgumentException($"The value of cell {reference} has {value.Length} characters. Excel allows at most {ExcelLimits.MaxCellTextLength}.");
+            }
+
+            return new CellModel { Kind = CellKind.String, Text = value };
+        }
+
+        private static string ValidateTitle(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                throw new ArgumentException("Title cannot be empty.", nameof(title));
+            }
+
+            // The title is a file name: separators or ".." would write outside the target folder.
+            bool invalid = title.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+                || title.IndexOf('/') >= 0 || title.IndexOf('\\') >= 0
+                || title == "." || title == "..";
+            if (invalid)
+            {
+                throw new ArgumentException($"Title '{title}' is not a valid file name. Remove path separators and characters such as : * ? \" < > |.", nameof(title));
+            }
+            return title;
         }
     }
 }
