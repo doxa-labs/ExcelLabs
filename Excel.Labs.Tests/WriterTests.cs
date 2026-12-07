@@ -112,7 +112,7 @@ namespace Excel.Labs.Tests
         [InlineData("Infinity", "s", "Infinity")]
         [InlineData("1e400", "s", "1e400")]
         [InlineData("12abc", "s", "12abc")]
-        [InlineData("", "s", "")]
+        [InlineData("", "n", "")] // empty value → empty cell without a value
         public void NumberDetection_IsCultureIndependent(string value, string type, string expected)
         {
             foreach (string culture in new[] { "en-US", "tr-TR", "de-DE" })

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Doxa.Labs.Excel.Models;
 
 namespace Doxa.Labs.Excel.Internal
 {
@@ -8,6 +9,8 @@ namespace Doxa.Labs.Excel.Internal
     {
         String,
         Number,
+        /// <summary>No value. Written only to carry a style, for example inside a merged title.</summary>
+        Empty,
     }
 
     /// <summary>One resolved cell, ready to be written.</summary>
@@ -17,6 +20,9 @@ namespace Doxa.Labs.Excel.Internal
 
         /// <summary>The text to write. For numbers it is an invariant-culture xsd:double.</summary>
         public string Text = "";
+
+        /// <summary>Index into the workbook's cell formats. 0 is the default look.</summary>
+        public int Style;
     }
 
     /// <summary>One worksheet: rows and columns are kept sorted, as the file format requires.</summary>
@@ -32,6 +38,12 @@ namespace Doxa.Labs.Excel.Internal
         public SortedDictionary<int, SortedDictionary<int, CellModel>> Rows { get; } =
             new SortedDictionary<int, SortedDictionary<int, CellModel>>();
 
+        public SortedDictionary<int, double> ColumnWidths { get; } = new SortedDictionary<int, double>();
+        public Dictionary<int, double> RowHeights { get; } = new Dictionary<int, double>();
+        public List<CellRange> MergedRanges { get; } = new List<CellRange>();
+        public int FreezeRows { get; set; }
+        public int FreezeColumns { get; set; }
+
         /// <summary>Puts a cell at (row, column). A second value at the same place replaces the first.</summary>
         public void Set(int row, int column, CellModel cell)
         {
@@ -42,12 +54,89 @@ namespace Doxa.Labs.Excel.Internal
             }
             cells[column] = cell;
         }
+
+        /// <summary>Copies layout settings. Widths the user set are kept by <see cref="AutoFit"/>.</summary>
+        public void ApplyOptions(SheetOptions? options, StyleTable styles)
+        {
+            if (options == null)
+            {
+                return;
+            }
+
+            foreach (var width in options.ColumnWidths)
+            {
+                ColumnWidths[width.Key] = width.Value;
+            }
+            foreach (var height in options.RowHeights)
+            {
+                RowHeights[height.Key] = height.Value;
+            }
+            MergedRanges.AddRange(options.MergedRanges);
+            FreezeRows = options.FreezeRows;
+            FreezeColumns = options.FreezeColumns;
+
+            if (options.AutoFitColumns)
+            {
+                AutoFit(styles);
+            }
+        }
+
+        /// <summary>
+        /// Estimates column widths from the longest value. Excel stores no font metrics, so this uses
+        /// character counts scaled by font size: close enough for typical tables.
+        /// </summary>
+        private void AutoFit(StyleTable styles)
+        {
+            var widths = new Dictionary<int, double>();
+            foreach (var row in Rows)
+            {
+                foreach (var cell in row.Value)
+                {
+                    if (ColumnWidths.ContainsKey(cell.Key) || cell.Value.Kind == CellKind.Empty || InWideMerge(cell.Key, row.Key))
+                    {
+                        continue;
+                    }
+
+                    var font = styles.FontOf(cell.Value.Style);
+                    if (font.WrapText)
+                    {
+                        // wrapped text fits any width: measuring it would undo the wrapping
+                        continue;
+                    }
+                    int length = cell.Value.Kind == CellKind.Number
+                        ? DisplayLength.OfNumber(cell.Value.Text, font.NumberFormat)
+                        : DisplayLength.OfText(cell.Value.Text);
+                    double width = length * (font.Size / StyleTable.DefaultFontSize) * (font.Bold ? 1.1 : 1.0) + 2;
+                    widths.TryGetValue(cell.Key, out double current);
+                    widths[cell.Key] = Math.Max(current, width);
+                }
+            }
+
+            foreach (var width in widths)
+            {
+                ColumnWidths[width.Key] = Math.Round(Math.Min(Math.Max(width.Value, 8.43), 100), 2);
+            }
+        }
+
+        private bool InWideMerge(int column, int row)
+        {
+            foreach (CellRange range in MergedRanges)
+            {
+                if (range.ColumnCount > 1 && range.Contains(column, row))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /// <summary>The whole workbook the writer turns into an .xlsx package.</summary>
     internal sealed class WorkbookModel
     {
         public List<SheetModel> Sheets { get; } = new List<SheetModel>();
+
+        public StyleTable Styles { get; } = new StyleTable();
     }
 
     /// <summary>Limits of the .xlsx format.</summary>

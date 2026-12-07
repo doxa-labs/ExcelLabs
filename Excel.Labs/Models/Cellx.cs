@@ -17,6 +17,11 @@
         /// Your data as String or Number
         /// </summary>
         public string Value { get; set; }
+        /// <summary>
+        /// How the cell looks: font, colors, border, alignment and number format. Null keeps Excel's default look.
+        /// One <see cref="CellStyle"/> object can be shared by many cells.
+        /// </summary>
+        public CellStyle? Style { get; set; }
 
         /// <summary>
         /// Creates a cell.

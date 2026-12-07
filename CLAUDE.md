@@ -15,7 +15,7 @@ dotnet run --project Excel.Labs.NET10Demo   # run the current demo; writes an .x
 ```
 
 - Building the full solution requires Windows/.NET Framework reference assemblies (the `Excel.Labs.Demo` project is old-style csproj targeting net472). Building just `Excel.Labs/Excel.Labs.csproj` needs only the .NET SDK.
-- `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 4.0.0) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
+- `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 4.1.0) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
 - The library uses `GenerateDocumentationFile`, so XML doc comments are required on public members.
 - `Excel.Labs.Tests` (xUnit) references `DocumentFormat.OpenXml` only to validate generated files against the official schema (`XlsxAssert.IsValid`). That dependency must never move into the library.
 - End-of-life demo targets (net5/6/7, net472) are kept on purpose: the library promises support for old runtimes.
@@ -27,8 +27,11 @@ Since v4.0.0 the library has **no package dependencies**: it writes the .xlsx ZI
 - `Models/ExcelLabs.cs`: static API. `SaveFile`, `SaveFileWithCleanXmlText`, `SaveToStream`, `ToBytes` all go through one `Build` step (cells → `WorkbookModel`) and then `XlsxWriter`. Helpers: `CleanTextForXml`, `ColumnIndexToColumnLetter`, `ColumnLetterToColumnIndex`.
 - `Models/Cellx.cs`: `{RowIndex, ColumnName, Value}`. `RowIndex` starts at 1 (lower throws `ZeroIndexException`). `ColumnName` of `"-1"` (the default), null or empty means "next column": after the last used column of that row.
 - `Models/Exceptions.cs`: `ZeroIndexException`, `NullCellListException`.
+- `Models/CellStyle.cs` (+ `BorderLine`, `HorizontalAlign`, `VerticalAlign`) and `Models/SheetOptions.cs`: styling and sheet layout. Enum names avoid `BorderStyle`/`HorizontalAlignment` so they do not clash with WinForms or OpenXml types.
+- `Internal/StyleTable.cs`: dedups fonts/fills/borders/number formats/cell formats and writes `styles.xml`. Custom number format ids start at 164.
+- `Internal/DisplayLength.cs`: estimates displayed text length (with number formats) for `AutoFitColumns`.
 - `Internal/WorkbookModel.cs`: sorted rows/columns per sheet (cells may arrive in any order; the same cell twice → last wins) and format limits.
-- `Internal/XlsxWriter.cs`: writes `[Content_Types].xml`, rels, `workbook.xml`, `styles.xml`, one `sheetN.xml` per sheet and `sharedStrings.xml` by hand.
+- `Internal/XlsxWriter.cs`: writes `[Content_Types].xml`, rels, `workbook.xml`, `styles.xml`, one `sheetN.xml` per sheet and `sharedStrings.xml` by hand. Worksheet children must follow the schema order: `sheetViews`, `cols`, `sheetData`, ..., `mergeCells`, ...
 - `Internal/XmlText.cs`, `CellReference.cs`, `SheetNames.cs`: escaping/validation, A1 references, sheet name sanitizing.
 
 Rules the writer relies on:

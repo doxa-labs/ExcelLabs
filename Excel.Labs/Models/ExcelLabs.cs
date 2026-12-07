@@ -25,7 +25,20 @@ namespace Doxa.Labs.Excel.Models
         /// <exception cref="ArgumentException">When the title, a column name or a value is not valid.</exception>
         public static void SaveFile(string title, string path, string sheetName, List<Cellx> cells)
         {
-            Save(title, path, sheetName, cells, cleanXmlText: false);
+            Save(title, path, sheetName, cells, cleanXmlText: false, options: null);
+        }
+
+        /// <summary>
+        /// Saves the cells as an .xlsx file with a sheet layout: column widths, row heights, merged cells and frozen panes.
+        /// </summary>
+        /// <param name="title">File name without the .xlsx extension. It cannot contain path separators.</param>
+        /// <param name="path">The folder to write the file into.</param>
+        /// <param name="sheetName">Worksheet name.</param>
+        /// <param name="cells">The cells to write. They can be in any order and can carry a <see cref="Cellx.Style"/>.</param>
+        /// <param name="options">Sheet layout. Null writes the default layout.</param>
+        public static void SaveFile(string title, string path, string sheetName, List<Cellx> cells, SheetOptions? options)
+        {
+            Save(title, path, sheetName, cells, cleanXmlText: false, options);
         }
 
         /// <summary>
@@ -40,7 +53,20 @@ namespace Doxa.Labs.Excel.Models
         /// <exception cref="ArgumentException">When the title or a column name is not valid.</exception>
         public static void SaveFileWithCleanXmlText(string title, string path, string sheetName, List<Cellx> cells)
         {
-            Save(title, path, sheetName, cells, cleanXmlText: true);
+            Save(title, path, sheetName, cells, cleanXmlText: true, options: null);
+        }
+
+        /// <summary>
+        /// Same as <see cref="SaveFile(string, string, string, List{Cellx}, SheetOptions)"/>, and each value passes through <see cref="CleanTextForXml"/>.
+        /// </summary>
+        /// <param name="title">File name without the .xlsx extension. It cannot contain path separators.</param>
+        /// <param name="path">The folder to write the file into.</param>
+        /// <param name="sheetName">Worksheet name.</param>
+        /// <param name="cells">The cells to write.</param>
+        /// <param name="options">Sheet layout. Null writes the default layout.</param>
+        public static void SaveFileWithCleanXmlText(string title, string path, string sheetName, List<Cellx> cells, SheetOptions? options)
+        {
+            Save(title, path, sheetName, cells, cleanXmlText: true, options);
         }
 
         /// <summary>
@@ -50,14 +76,15 @@ namespace Doxa.Labs.Excel.Models
         /// <param name="sheetName">Worksheet name.</param>
         /// <param name="cells">The cells to write. They can be in any order.</param>
         /// <param name="cleanXmlText">True to pass each value through <see cref="CleanTextForXml"/>.</param>
-        public static void SaveToStream(Stream stream, string sheetName, IEnumerable<Cellx> cells, bool cleanXmlText = false)
+        /// <param name="options">Sheet layout. Null writes the default layout.</param>
+        public static void SaveToStream(Stream stream, string sheetName, IEnumerable<Cellx> cells, bool cleanXmlText = false, SheetOptions? options = null)
         {
             if (stream == null)
             {
                 throw new ArgumentNullException(nameof(stream));
             }
 
-            WorkbookModel workbook = Build(sheetName, cells, cleanXmlText);
+            WorkbookModel workbook = Build(sheetName, cells, cleanXmlText, options);
             XlsxWriter.Write(stream, workbook);
         }
 
@@ -67,11 +94,12 @@ namespace Doxa.Labs.Excel.Models
         /// <param name="sheetName">Worksheet name.</param>
         /// <param name="cells">The cells to write. They can be in any order.</param>
         /// <param name="cleanXmlText">True to pass each value through <see cref="CleanTextForXml"/>.</param>
-        public static byte[] ToBytes(string sheetName, IEnumerable<Cellx> cells, bool cleanXmlText = false)
+        /// <param name="options">Sheet layout. Null writes the default layout.</param>
+        public static byte[] ToBytes(string sheetName, IEnumerable<Cellx> cells, bool cleanXmlText = false, SheetOptions? options = null)
         {
             using (var buffer = new MemoryStream())
             {
-                SaveToStream(buffer, sheetName, cells, cleanXmlText);
+                SaveToStream(buffer, sheetName, cells, cleanXmlText, options);
                 return buffer.ToArray();
             }
         }
@@ -135,10 +163,10 @@ namespace Doxa.Labs.Excel.Models
             return CellReference.ColumnIndex(columnLetter);
         }
 
-        private static void Save(string title, string path, string sheetName, List<Cellx> cells, bool cleanXmlText)
+        private static void Save(string title, string path, string sheetName, List<Cellx> cells, bool cleanXmlText, SheetOptions? options)
         {
             // Build first: invalid input throws before any file is created.
-            WorkbookModel workbook = Build(sheetName, cells, cleanXmlText);
+            WorkbookModel workbook = Build(sheetName, cells, cleanXmlText, options);
             string fullPath = Path.Combine(path, ValidateTitle(title) + ".xlsx");
 
             using (var file = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -147,7 +175,7 @@ namespace Doxa.Labs.Excel.Models
             }
         }
 
-        private static WorkbookModel Build(string sheetName, IEnumerable<Cellx>? cells, bool cleanXmlText)
+        private static WorkbookModel Build(string sheetName, IEnumerable<Cellx>? cells, bool cleanXmlText, SheetOptions? options)
         {
             // check for null cell list
             if (cells == null)
@@ -155,6 +183,7 @@ namespace Doxa.Labs.Excel.Models
                 throw new NullCellListException("Cell List cannot be null.");
             }
 
+            var workbook = new WorkbookModel();
             var sheet = new SheetModel(SheetNames.Sanitize(sheetName));
 
             // ordered cells (no column name) go after the last used column of the same row
@@ -183,10 +212,12 @@ namespace Doxa.Labs.Excel.Models
                 lastColumnOfRow[item.RowIndex] = Math.Max(lastUsed, column);
 
                 string value = cleanXmlText ? CleanTextForXml(item.Value) : item.Value ?? "";
-                sheet.Set(item.RowIndex, column, ResolveCell(value, CellReference.Create(column, item.RowIndex)));
+                CellModel cell = ResolveCell(value, CellReference.Create(column, item.RowIndex));
+                cell.Style = workbook.Styles.Register(item.Style);
+                sheet.Set(item.RowIndex, column, cell);
             }
 
-            var workbook = new WorkbookModel();
+            sheet.ApplyOptions(options, workbook.Styles);
             workbook.Sheets.Add(sheet);
             return workbook;
         }
@@ -221,6 +252,11 @@ namespace Doxa.Labs.Excel.Models
         /// </summary>
         private static CellModel ResolveCell(string value, string reference)
         {
+            if (value.Length == 0)
+            {
+                return new CellModel { Kind = CellKind.Empty };
+            }
+
             if (NumberPattern.IsMatch(value)
                 && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                 && !double.IsInfinity(number) && !double.IsNaN(number))

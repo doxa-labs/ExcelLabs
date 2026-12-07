@@ -43,6 +43,12 @@ PM> Install-Package Excel.Labs
 > dotnet add package Excel.Labs
 ```
 
+#### Release Notes - v4.1.0 - December 2026
+- **New:** `Cellx.Style` with `CellStyle`: bold, italic, underline, strikethrough, font name, size and color, fill color, borders, alignment, wrap text and number formats.
+- **New:** `SheetOptions`: column widths, auto-fit columns, row heights, merged cells and frozen rows/columns.
+- Equal styles are stored once in the file, however many cells use them.
+- Empty values are written as empty cells, so a styled empty cell can fill a merged title.
+
 #### Release Notes - v4.0.0 - December 2026
 - **No package dependencies:** DocumentFormat.OpenXml is removed. Your app no longer downloads ~8.5 MB of transitive packages.
 - **Fixed:** cells without a column name now get real references (A1, B1, ...) instead of an invalid `-1`.
@@ -163,12 +169,45 @@ using (var stream = File.Create(Path.Combine(path, "report.xlsx")))
 int columnIndex = ExcelLabs.ColumnLetterToColumnIndex("AB"); // 28
 ```
 
+#### Styling and layout (v4.1.0)
+![Styled report](docs/images/styled-report.png)
+
+```C#
+var title = new CellStyle { Bold = true, FontSize = 16, FontColor = "#FFFFFF", FillColor = "#1F4E78", HorizontalAlign = HorizontalAlign.Center };
+var header = new CellStyle { Bold = true, FillColor = "#DDEBF7", Border = BorderLine.Thin, HorizontalAlign = HorizontalAlign.Center };
+var money = new CellStyle { NumberFormat = "#,##0.00", Border = BorderLine.Thin };
+var percent = new CellStyle { NumberFormat = "0.0%", FontColor = "#375623" };
+
+var cells = new List<Cellx>
+{
+    new Cellx(1, "Sales Report 2026") { Style = title },
+    new Cellx(2, "Region") { Style = header }, new Cellx(2, "Q1") { Style = header }, new Cellx(2, "Growth") { Style = header },
+    new Cellx(3, "Europe"), new Cellx(3, "120500.5") { Style = money }, new Cellx(3, "0.1137") { Style = percent },
+};
+
+var layout = new SheetOptions { FreezeRows = 2, AutoFitColumns = true }
+    .Merge("A1:C1")          // title across three columns
+    .SetRowHeight(1, 28)
+    .SetColumnWidth("A", 20); // manual widths win over auto-fit
+
+ExcelLabs.SaveFile("report", path, "Sales", cells, layout);
+```
+
+| `CellStyle` | Values |
+| :-- | :-- |
+| `Bold`, `Italic`, `Underline`, `Strikethrough`, `WrapText` | `true` / `false` |
+| `FontName`, `FontSize` | `"Arial"`, `12` (default Calibri 11) |
+| `FontColor`, `FillColor`, `BorderColor` | `"#C00000"`, `"C00000"` or `"FFC00000"` |
+| `Border` | `BorderLine.Thin`, `Medium`, `Thick`, `Dashed`, `Dotted`, `Double` |
+| `HorizontalAlign`, `VerticalAlign` | `Left`, `Center`, `Right`, `Justify` / `Top`, `Center`, `Bottom` |
+| `NumberFormat` | Any Excel format: `"#,##0.00"`, `"0%"`, `"dd.mm.yyyy"`, `"#,##0 \"₺\""` |
+
 #### How values are written
 | Value | Written as |
 | :-- | :-- |
 | `"1500"`, `"-2.5"`, `"1e3"` | Number |
 | `"1,500"`, `"1,5"`, `"12abc"` | Text (numbers use the invariant format, whatever the machine's culture) |
-| `null` | Empty text (`"-"` in `SaveFileWithCleanXmlText`) |
+| `null` or `""` | Empty cell (`"-"` in `SaveFileWithCleanXmlText`) |
 | Cell without a column name | The column after the last used column of the same row |
 | Same cell twice | The last value wins |
 

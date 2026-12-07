@@ -8,7 +8,7 @@
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<Version>4.0.0</Version>
+		<Version>4.1.0</Version>
 		<Authors>Doxa Labs Ltd</Authors>
 		<Company>Doxa Labs Ltd</Company>
 		<Product>Doxa Lab's Excel Tools</Product>
@@ -19,7 +19,11 @@
 		<RepositoryType>git</RepositoryType>
 		<NeutralLanguage>en</NeutralLanguage>
 		<PackageTags>Excel Office xlsx spreadsheet IO C# zero-dependency .NETStandard</PackageTags>
-		<PackageReleaseNotes>v4.0.0: no package dependencies (DocumentFormat.OpenXml removed). Valid cell references for ordered columns, culture-independent numbers, cells in any order, SaveToStream, ToBytes and ColumnLetterToColumnIndex.</PackageReleaseNotes>
+		<PackageReleaseNotes>v4.1.0: cell styles (fonts, colors, borders, alignment, number formats) and sheet layout (column widths, auto-fit, row heights, merged cells, frozen panes). v4.0.0: no package dependencies.</PackageReleaseNotes>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Excel.Labs.Tests" />
+	</ItemGroup>
 
 </Project>
