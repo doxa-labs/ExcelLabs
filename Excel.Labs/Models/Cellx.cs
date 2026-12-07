@@ -37,6 +37,10 @@ namespace Doxa.Labs.Excel.Models
         /// One <see cref="CellStyle"/> object can be shared by many cells.
         /// </summary>
         public CellStyle? Style { get; set; }
+        /// <summary>
+        /// A note shown when the mouse is over the cell (a red triangle marks it). Null means no note.
+        /// </summary>
+        public string? Note { get; set; }
 
         /// <summary>The value given to the typed constructor, or null for text cells.</summary>
         internal object? TypedValue => _typedValue;
@@ -56,7 +60,7 @@ namespace Doxa.Labs.Excel.Models
 
         /// <summary>
         /// Creates a cell with a typed value: a number (int, long, double, decimal...), bool, DateTime,
-        /// DateTimeOffset, TimeSpan, <see cref="Formula"/> or <see cref="Link"/>. Other values, strings included,
+        /// DateTimeOffset, TimeSpan, <see cref="ExcelFormula"/> or <see cref="ExcelLink"/>. Other values, strings included,
         /// are written as text without number detection, so "007" keeps its zeros.
         /// Dates get a date format unless the style sets one.
         /// </summary>
@@ -96,11 +100,11 @@ namespace Doxa.Labs.Excel.Models
     /// A formula such as "SUM(B2:B10)". Excel calculates it when the file opens.
     /// Use English function names and commas between arguments, as in the file format.
     /// </summary>
-    public sealed class Formula
+    public sealed class ExcelFormula
     {
         /// <summary>Creates a formula. A leading "=" is optional.</summary>
         /// <param name="expression">The formula, for example "SUM(B2:B10)" or "=A1*2".</param>
-        public Formula(string expression)
+        public ExcelFormula(string expression)
         {
             if (string.IsNullOrWhiteSpace(expression))
             {
@@ -120,12 +124,12 @@ namespace Doxa.Labs.Excel.Models
     /// <summary>
     /// A clickable link: a web address, an e-mail ("mailto:...") or a place in the workbook ("#'Sheet 2'!A1").
     /// </summary>
-    public sealed class Link
+    public sealed class ExcelLink
     {
         /// <summary>Creates a link.</summary>
         /// <param name="target">"https://...", "mailto:..." or "#Sheet!A1" for a place in this workbook.</param>
         /// <param name="text">The text shown in the cell. Null shows the target.</param>
-        public Link(string target, string? text = null)
+        public ExcelLink(string target, string? text = null)
         {
             if (string.IsNullOrWhiteSpace(target))
             {

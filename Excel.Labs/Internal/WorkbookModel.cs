@@ -32,6 +32,22 @@ namespace Doxa.Labs.Excel.Internal
         public bool IsInternal { get; }
     }
 
+    /// <summary>A note (comment) attached to a cell.</summary>
+    internal sealed class NoteModel
+    {
+        public NoteModel(int row, int column, string text)
+        {
+            Row = row;
+            Column = column;
+            Text = text;
+        }
+
+        public int Row { get; }
+        public int Column { get; }
+        public string Text { get; }
+        public string Reference => CellReference.Create(Column, Row);
+    }
+
     /// <summary>An Excel table with its workbook-wide id and name.</summary>
     internal sealed class TableModel
     {
@@ -79,6 +95,16 @@ namespace Doxa.Labs.Excel.Internal
         public int FreezeColumns { get; set; }
         public List<HyperlinkModel> Hyperlinks { get; } = new List<HyperlinkModel>();
         public List<TableModel> Tables { get; } = new List<TableModel>();
+        public bool ShowGridLines { get; set; } = true;
+        public PrintSettings? Print { get; set; }
+        public SheetProtection? Protection { get; set; }
+        public List<ValidationRule> Validations { get; } = new List<ValidationRule>();
+
+        /// <summary>Conditional formats with the dxf index of highlight rules (-1 for bars and scales).</summary>
+        public List<(ConditionalRule Rule, int Dxf)> ConditionalRules { get; } = new List<(ConditionalRule, int)>();
+
+        /// <summary>Cell notes: reference, row, column and text.</summary>
+        public List<NoteModel> Notes { get; } = new List<NoteModel>();
 
         /// <summary>Puts a cell at (row, column). A second value at the same place replaces the first.</summary>
         public void Set(int row, int column, CellModel cell)
@@ -107,13 +133,49 @@ namespace Doxa.Labs.Excel.Internal
             {
                 RowHeights[height.Key] = height.Value;
             }
-            MergedRanges.AddRange(options.MergedRanges);
             FreezeRows = options.FreezeRows;
             FreezeColumns = options.FreezeColumns;
             AutoFitColumns = options.AutoFitColumns;
+            ShowGridLines = options.ShowGridLines;
+            ApplyLateOptions(options, styles);
+        }
+
+        /// <summary>
+        /// Copies the settings written after the rows: merges, protection, rules, printing.
+        /// The streaming writer calls it when it finishes, so rules added after the first row count.
+        /// </summary>
+        public void ApplyLateOptions(SheetOptions options, StyleTable styles)
+        {
+            MergedRanges.Clear();
+            MergedRanges.AddRange(options.MergedRanges);
+            Print = options.Print.IsSet ? options.Print : null;
+            ValidateHeaderFooter(options.Print.Header, "header");
+            ValidateHeaderFooter(options.Print.Footer, "footer");
+            Protection = options.Protection;
+            Validations.Clear();
+            Validations.AddRange(options.Validations);
+            ConditionalRules.Clear();
+            foreach (ConditionalRule rule in options.ConditionalRules)
+            {
+                int dxf = rule is HighlightRule highlight ? styles.RegisterDifferential(highlight.Style) : -1;
+                ConditionalRules.Add((rule, dxf));
+            }
         }
 
         public bool AutoFitColumns { get; private set; }
+
+        private static void ValidateHeaderFooter(string? text, string what)
+        {
+            if (text == null)
+            {
+                return;
+            }
+            XmlText.EnsureValid(text, $"The page {what}");
+            if (XlsxWriter.HeaderFooterText(text).Length > 255)
+            {
+                throw new ArgumentException($"The page {what} can have at most 255 characters, Excel codes included.");
+            }
+        }
 
         /// <summary>
         /// Estimates column widths from the longest value. Excel stores no font metrics, so this uses
@@ -189,6 +251,9 @@ namespace Doxa.Labs.Excel.Internal
         public List<SheetModel> Sheets { get; } = new List<SheetModel>();
 
         public StyleTable Styles { get; } = new StyleTable();
+
+        /// <summary>Title, author and the like. Null writes only the application name.</summary>
+        public DocumentProperties? Properties { get; set; }
 
         /// <summary>True when a cell has a formula: the workbook then asks Excel to calculate on open.</summary>
         public bool HasFormulas { get; set; }

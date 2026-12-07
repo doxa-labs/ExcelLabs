@@ -43,12 +43,22 @@ PM> Install-Package Excel.Labs
 > dotnet add package Excel.Labs
 ```
 
+#### Release Notes - v4.3.0 - December 2026
+- **New:** `ExcelStreamWriter` writes millions of rows with flat memory (100,000 rows in about half a second).
+- **New:** conditional formats: `AddDataBar`, `AddColorScale`, `AddHighlight`.
+- **New:** data validation: `AddDropdown`, `AddDropdownFromRange`, `AddNumberRule`.
+- **New:** cell notes with `Cellx.Note`.
+- **New:** sheet protection with `Protect(password)` (salted SHA-512, as Excel stores it) and `CellStyle.Locked = false` for editable cells.
+- **New:** printing: landscape, paper size, fit to page width, repeated header rows, page header and footer. `ShowGridLines = false` for clean reports.
+- **New:** document properties (title, author, company...) with `ExcelWorkbook.Properties`.
+- **Renamed:** `Formula` → `ExcelFormula` and `Link` → `ExcelLink`, so they do not clash with `DocumentFormat.OpenXml` types.
+
 #### Release Notes - v4.2.0 - December 2026
 - **New:** `ExcelWorkbook` and `ExcelSheet` for workbooks with several sheets.
 - **New:** `ExcelSheet.AddTable` writes a `List<T>` or a `DataTable` as an Excel table with filter buttons and banded rows. `[ExcelColumn]` renames, orders, formats or skips properties.
 - **New:** `ExcelLabs.SaveList` and `ExcelLabs.ListToBytes`: a whole list in one line.
 - **New:** typed values. `new Cellx(row, value)` accepts numbers, `bool`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Dates get the user's short date format.
-- **New:** `Formula` cells, calculated by Excel when the file opens, and `Link` cells for web, e-mail and in-workbook links.
+- **New:** `ExcelFormula` cells, calculated by Excel when the file opens, and `ExcelLink` cells for web, e-mail and in-workbook links.
 
 #### Release Notes - v4.1.0 - December 2026
 - **New:** `Cellx.Style` with `CellStyle`: bold, italic, underline, strikethrough, font name, size and color, fill color, borders, alignment, wrap text and number formats.
@@ -232,11 +242,11 @@ workbook.AddSheet("Products").AddTable(products, "A1", new TableOptions { Name =
 
 workbook.AddSheet("Summary")
     .Add(new Cellx(1, "Total price"))
-    .Add(new Cellx(1, new Formula("SUM(Products[Price])")))
+    .Add(new Cellx(1, new ExcelFormula("SUM(Products[Price])")))
     .Add(new Cellx(2, "Created"))
     .Add(new Cellx(2, DateTime.Today))
-    .Add(new Cellx(3, new Link("https://github.com/doxa-labs/ExcelLabs", "ExcelLabs on GitHub")))
-    .Add(new Cellx(4, new Link("#Products!A1", "Back to the list")));
+    .Add(new Cellx(3, new ExcelLink("https://github.com/doxa-labs/ExcelLabs", "ExcelLabs on GitHub")))
+    .Add(new Cellx(4, new ExcelLink("#Products!A1", "Back to the list")));
 
 workbook.SaveFile("report", path);            // or workbook.ToBytes() / workbook.SaveToStream(stream)
 ```
@@ -244,6 +254,55 @@ workbook.SaveFile("report", path);            // or workbook.ToBytes() / workboo
 ![Formulas and links](docs/images/formulas-links.png)
 
 `AddTable` also accepts a `DataTable`. Set `TableOptions.AsExcelTable = false` for plain cells with a bold header.
+
+#### Rules, notes, printing and protection (v4.3.0)
+![Conditional formats](docs/images/conditional-formats.png)
+
+```C#
+var workbook = new ExcelWorkbook();
+workbook.Properties.Title = "Targets 2026";
+workbook.Properties.Author = "Doxa Labs";
+
+ExcelSheet sheet = workbook.AddSheet("Targets");
+sheet.Add(new Cellx(1, "Status") { Note = "Pick a status from the list" });
+// ... rows ...
+sheet.Add(new Cellx(2, "Open", "D") { Style = new CellStyle { Locked = false } }); // stays editable
+
+sheet.Options
+    .AddDataBar("B2:B5")
+    .AddColorScale("C2:C5")
+    .AddHighlight("C2:C5", HighlightCondition.LessThan, 50, new CellStyle { FontColor = "#9C0006", Bold = true })
+    .AddDropdown("D2:D5", new[] { "Open", "Done", "Late" }, "Use Open, Done or Late.")
+    .AddNumberRule("E2:E5", 0, 100, wholeNumbersOnly: true)
+    .Protect("password");
+
+sheet.Options.ShowGridLines = false;
+sheet.Options.Print.Landscape = true;
+sheet.Options.Print.PaperSize = PaperSize.A4;
+sheet.Options.Print.FitToPageWidth = true;
+sheet.Options.Print.RepeatHeaderRows = 1;
+sheet.Options.Print.Footer = "Page &P of &N";
+
+workbook.SaveFile("targets", path);
+```
+
+#### Millions of rows (v4.3.0)
+`ExcelStreamWriter` writes each row straight into the file. Memory stays flat, so a million rows is fine.
+
+```C#
+using (var writer = ExcelStreamWriter.CreateFile("orders", path, "Orders"))   // or new ExcelStreamWriter(stream)
+{
+    writer.Options.FreezeRows = 1;
+    writer.Options.SetColumnWidth("D", 18);   // set widths before the first row
+    writer.WriteHeader("Id", "Customer", "Amount", "Date");
+    foreach (var order in orders)
+    {
+        writer.WriteRow(order.Id, order.Customer, order.Amount, order.Date);
+    }
+}
+```
+
+Text is never turned into numbers in `WriteRow`, so `"007"` stays `"007"`. `AutoFitColumns` is ignored here, because the rows are not kept in memory.
 
 #### How values are written
 | Value | Written as |
@@ -258,8 +317,8 @@ workbook.SaveFile("report", path);            // or workbook.ToBytes() / workboo
 | `bool` | TRUE / FALSE |
 | `DateTime`, `DateTimeOffset` | Date shown in the user's short date format (before 1900: text) |
 | `TimeSpan` | Duration such as 26:30:00 |
-| `Formula` | Formula, calculated when Excel opens the file |
-| `Link` | Clickable link text |
+| `ExcelFormula` | Formula, calculated when Excel opens the file |
+| `ExcelLink` | Clickable link text |
 
 #### Screenshot
 ![labs](https://user-images.githubusercontent.com/602600/108699615-7f46aa80-7516-11eb-9d46-ff845187ae87.jpg)

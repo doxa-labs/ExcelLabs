@@ -8,7 +8,7 @@
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<Version>4.2.0</Version>
+		<Version>4.3.0</Version>
 		<Authors>Doxa Labs Ltd</Authors>
 		<Company>Doxa Labs Ltd</Company>
 		<Product>Doxa Lab's Excel Tools</Product>
@@ -19,7 +19,7 @@
 		<RepositoryType>git</RepositoryType>
 		<NeutralLanguage>en</NeutralLanguage>
 		<PackageTags>Excel Office xlsx spreadsheet IO C# zero-dependency .NETStandard</PackageTags>
-		<PackageReleaseNotes>v4.2.0: ExcelWorkbook with several sheets, Excel tables from List&lt;T&gt; and DataTable, SaveList, typed values (numbers, bool, dates, durations), formulas and links. v4.1.0: styles and layout. v4.0.0: no package dependencies.</PackageReleaseNotes>
+		<PackageReleaseNotes>v4.3.0: ExcelStreamWriter for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties. Formula/Link renamed to ExcelFormula/ExcelLink. v4.2.0: workbooks, tables, typed values. v4.1.0: styles. v4.0.0: no package dependencies.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<ItemGroup>
