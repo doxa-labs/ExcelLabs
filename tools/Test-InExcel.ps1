@@ -6,7 +6,8 @@
 #>
 param(
     [Parameter(Mandatory = $true)][string[]]$Path,
-    [string]$Cells = 'A1'
+    [string]$Cells = 'A1',
+    [int]$Sheet = 1
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,7 @@ try {
         try {
             # With DisplayAlerts off, a file that needs repair raises an error instead of opening
             $wb = $excel.Workbooks.Open($file, 0, $true)
-            $ws = $wb.Worksheets.Item(1)
+            $ws = $wb.Worksheets.Item($Sheet)
             $values = ($Cells -split ',') | ForEach-Object { "$_=" + $ws.Range($_).Text }
             Write-Output ("OK      {0}  [{1}] {2}" -f (Split-Path $file -Leaf), $ws.Name, ($values -join ' '))
             $wb.Close($false)

@@ -11,6 +11,40 @@ namespace Doxa.Labs.Excel.Internal
         Number,
         /// <summary>No value. Written only to carry a style, for example inside a merged title.</summary>
         Empty,
+        /// <summary>TRUE or FALSE. Text is "1" or "0".</summary>
+        Boolean,
+        /// <summary>A formula without the leading "=". Excel calculates it on open.</summary>
+        Formula,
+    }
+
+    /// <summary>A hyperlink on a cell: an external address or a place in the workbook.</summary>
+    internal sealed class HyperlinkModel
+    {
+        public HyperlinkModel(string reference, string target, bool isInternal)
+        {
+            Reference = reference;
+            Target = target;
+            IsInternal = isInternal;
+        }
+
+        public string Reference { get; }
+        public string Target { get; }
+        public bool IsInternal { get; }
+    }
+
+    /// <summary>An Excel table with its workbook-wide id and name.</summary>
+    internal sealed class TableModel
+    {
+        public TableModel(int id, string name, TableDefinition definition)
+        {
+            Id = id;
+            Name = name;
+            Definition = definition;
+        }
+
+        public int Id { get; }
+        public string Name { get; }
+        public TableDefinition Definition { get; }
     }
 
     /// <summary>One resolved cell, ready to be written.</summary>
@@ -43,6 +77,8 @@ namespace Doxa.Labs.Excel.Internal
         public List<CellRange> MergedRanges { get; } = new List<CellRange>();
         public int FreezeRows { get; set; }
         public int FreezeColumns { get; set; }
+        public List<HyperlinkModel> Hyperlinks { get; } = new List<HyperlinkModel>();
+        public List<TableModel> Tables { get; } = new List<TableModel>();
 
         /// <summary>Puts a cell at (row, column). A second value at the same place replaces the first.</summary>
         public void Set(int row, int column, CellModel cell)
@@ -74,18 +110,16 @@ namespace Doxa.Labs.Excel.Internal
             MergedRanges.AddRange(options.MergedRanges);
             FreezeRows = options.FreezeRows;
             FreezeColumns = options.FreezeColumns;
-
-            if (options.AutoFitColumns)
-            {
-                AutoFit(styles);
-            }
+            AutoFitColumns = options.AutoFitColumns;
         }
+
+        public bool AutoFitColumns { get; private set; }
 
         /// <summary>
         /// Estimates column widths from the longest value. Excel stores no font metrics, so this uses
         /// character counts scaled by font size: close enough for typical tables.
         /// </summary>
-        private void AutoFit(StyleTable styles)
+        public void AutoFit(StyleTable styles)
         {
             var widths = new Dictionary<int, double>();
             foreach (var row in Rows)
@@ -107,6 +141,11 @@ namespace Doxa.Labs.Excel.Internal
                         ? DisplayLength.OfNumber(cell.Value.Text, font.NumberFormat)
                         : DisplayLength.OfText(cell.Value.Text);
                     double width = length * (font.Size / StyleTable.DefaultFontSize) * (font.Bold ? 1.1 : 1.0) + 2;
+                    if (IsTableHeader(cell.Key, row.Key))
+                    {
+                        // room for the filter button
+                        width += 3;
+                    }
                     widths.TryGetValue(cell.Key, out double current);
                     widths[cell.Key] = Math.Max(current, width);
                 }
@@ -116,6 +155,19 @@ namespace Doxa.Labs.Excel.Internal
             {
                 ColumnWidths[width.Key] = Math.Round(Math.Min(Math.Max(width.Value, 8.43), 100), 2);
             }
+        }
+
+        private bool IsTableHeader(int column, int row)
+        {
+            foreach (TableModel table in Tables)
+            {
+                CellRange range = table.Definition.Range;
+                if (row == range.FirstRow && column >= range.FirstColumn && column <= range.LastColumn)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private bool InWideMerge(int column, int row)
@@ -137,6 +189,14 @@ namespace Doxa.Labs.Excel.Internal
         public List<SheetModel> Sheets { get; } = new List<SheetModel>();
 
         public StyleTable Styles { get; } = new StyleTable();
+
+        /// <summary>True when a cell has a formula: the workbook then asks Excel to calculate on open.</summary>
+        public bool HasFormulas { get; set; }
+
+        public int TableCount { get; set; }
+
+        /// <summary>Table names are unique across the workbook, not case sensitive.</summary>
+        public HashSet<string> TableNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Limits of the .xlsx format.</summary>

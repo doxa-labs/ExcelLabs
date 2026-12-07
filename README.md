@@ -43,6 +43,13 @@ PM> Install-Package Excel.Labs
 > dotnet add package Excel.Labs
 ```
 
+#### Release Notes - v4.2.0 - December 2026
+- **New:** `ExcelWorkbook` and `ExcelSheet` for workbooks with several sheets.
+- **New:** `ExcelSheet.AddTable` writes a `List<T>` or a `DataTable` as an Excel table with filter buttons and banded rows. `[ExcelColumn]` renames, orders, formats or skips properties.
+- **New:** `ExcelLabs.SaveList` and `ExcelLabs.ListToBytes`: a whole list in one line.
+- **New:** typed values. `new Cellx(row, value)` accepts numbers, `bool`, `DateTime`, `DateTimeOffset` and `TimeSpan`. Dates get the user's short date format.
+- **New:** `Formula` cells, calculated by Excel when the file opens, and `Link` cells for web, e-mail and in-workbook links.
+
 #### Release Notes - v4.1.0 - December 2026
 - **New:** `Cellx.Style` with `CellStyle`: bold, italic, underline, strikethrough, font name, size and color, fill color, borders, alignment, wrap text and number formats.
 - **New:** `SheetOptions`: column widths, auto-fit columns, row heights, merged cells and frozen rows/columns.
@@ -202,6 +209,42 @@ ExcelLabs.SaveFile("report", path, "Sales", cells, layout);
 | `HorizontalAlign`, `VerticalAlign` | `Left`, `Center`, `Right`, `Justify` / `Top`, `Center`, `Bottom` |
 | `NumberFormat` | Any Excel format: `"#,##0.00"`, `"0%"`, `"dd.mm.yyyy"`, `"#,##0 \"₺\""` |
 
+#### Lists, tables and workbooks (v4.2.0)
+![Excel table](docs/images/excel-table.png)
+
+```C#
+public class Product
+{
+    [ExcelColumn(Order = 0)] public int Id { get; set; }
+    public string Name { get; set; }
+    [ExcelColumn(NumberFormat = "#,##0.00")] public decimal Price { get; set; }
+    public DateTime Added { get; set; }
+    public bool InStock { get; set; }
+    [ExcelColumn(Ignore = true)] public string InternalCode { get; set; }
+}
+
+// one line: an Excel table with a frozen header and fitted columns
+ExcelLabs.SaveList("products", path, "Products", products);
+
+// several sheets, formulas and links
+var workbook = new ExcelWorkbook();
+workbook.AddSheet("Products").AddTable(products, "A1", new TableOptions { Name = "Products", Style = "TableStyleMedium2" });
+
+workbook.AddSheet("Summary")
+    .Add(new Cellx(1, "Total price"))
+    .Add(new Cellx(1, new Formula("SUM(Products[Price])")))
+    .Add(new Cellx(2, "Created"))
+    .Add(new Cellx(2, DateTime.Today))
+    .Add(new Cellx(3, new Link("https://github.com/doxa-labs/ExcelLabs", "ExcelLabs on GitHub")))
+    .Add(new Cellx(4, new Link("#Products!A1", "Back to the list")));
+
+workbook.SaveFile("report", path);            // or workbook.ToBytes() / workbook.SaveToStream(stream)
+```
+
+![Formulas and links](docs/images/formulas-links.png)
+
+`AddTable` also accepts a `DataTable`. Set `TableOptions.AsExcelTable = false` for plain cells with a bold header.
+
 #### How values are written
 | Value | Written as |
 | :-- | :-- |
@@ -210,6 +253,13 @@ ExcelLabs.SaveFile("report", path, "Sales", cells, layout);
 | `null` or `""` | Empty cell (`"-"` in `SaveFileWithCleanXmlText`) |
 | Cell without a column name | The column after the last used column of the same row |
 | Same cell twice | The last value wins |
+| `int`, `long`, `decimal`, `double`... | Number |
+| A `string` passed as `object`, or a string property in `AddTable` | Text as is: `"007"` keeps its zeros |
+| `bool` | TRUE / FALSE |
+| `DateTime`, `DateTimeOffset` | Date shown in the user's short date format (before 1900: text) |
+| `TimeSpan` | Duration such as 26:30:00 |
+| `Formula` | Formula, calculated when Excel opens the file |
+| `Link` | Clickable link text |
 
 #### Screenshot
 ![labs](https://user-images.githubusercontent.com/602600/108699615-7f46aa80-7516-11eb-9d46-ff845187ae87.jpg)

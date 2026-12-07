@@ -47,6 +47,14 @@ namespace Doxa.Labs.Excel.Internal
                 {
                     SheetModel sheet = workbook.Sheets[i];
                     WritePart(zip, $"xl/worksheets/sheet{i + 1}.xml", w => WriteSheet(w, sheet, sharedStrings));
+                    if (sheet.Hyperlinks.Exists(h => !h.IsInternal) || sheet.Tables.Count > 0)
+                    {
+                        WritePart(zip, $"xl/worksheets/_rels/sheet{i + 1}.xml.rels", w => WriteSheetRels(w, sheet));
+                    }
+                    foreach (TableModel table in sheet.Tables)
+                    {
+                        WritePart(zip, $"xl/tables/table{table.Id}.xml", w => WriteTable(w, table));
+                    }
                 }
 
                 // Written last: the sheets fill the table.
@@ -74,6 +82,13 @@ namespace Doxa.Labs.Excel.Internal
             {
                 w.Write($"<Override PartName=\"/xl/worksheets/sheet{i + 1}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>");
             }
+            foreach (SheetModel sheet in workbook.Sheets)
+            {
+                foreach (TableModel table in sheet.Tables)
+                {
+                    w.Write($"<Override PartName=\"/xl/tables/table{table.Id}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml\"/>");
+                }
+            }
             w.Write("<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>");
             w.Write("<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml\"/>");
             w.Write("</Types>");
@@ -95,7 +110,13 @@ namespace Doxa.Labs.Excel.Internal
                 XmlText.WriteAttribute(w, workbook.Sheets[i].Name);
                 w.Write($"\" sheetId=\"{i + 1}\" r:id=\"rId{i + 1}\"/>");
             }
-            w.Write("</sheets></workbook>");
+            w.Write("</sheets>");
+            if (workbook.HasFormulas)
+            {
+                // no cached results are written, so Excel must calculate when it opens the file
+                w.Write("<calcPr calcId=\"191029\" fullCalcOnLoad=\"1\"/>");
+            }
+            w.Write("</workbook>");
         }
 
         private static void WriteWorkbookRels(TextWriter w, WorkbookModel workbook)
@@ -110,6 +131,54 @@ namespace Doxa.Labs.Excel.Internal
             w.Write($"<Relationship Id=\"rId{count + 2}\" Type=\"{RelNs}/sharedStrings\" Target=\"sharedStrings.xml\"/>");
             w.Write("</Relationships>");
         }
+
+        private static void WriteSheetRels(TextWriter w, SheetModel sheet)
+        {
+            w.Write($"<Relationships xmlns=\"{PackageRelNs}\">");
+            int id = 0;
+            foreach (HyperlinkModel link in sheet.Hyperlinks)
+            {
+                if (link.IsInternal)
+                {
+                    continue;
+                }
+                id++;
+                w.Write($"<Relationship Id=\"rId{id}\" Type=\"{RelNs}/hyperlink\" Target=\"");
+                XmlText.WriteAttribute(w, link.Target);
+                w.Write("\" TargetMode=\"External\"/>");
+            }
+            foreach (TableModel table in sheet.Tables)
+            {
+                id++;
+                w.Write($"<Relationship Id=\"rId{id}\" Type=\"{RelNs}/table\" Target=\"../tables/table{table.Id}.xml\"/>");
+            }
+            w.Write("</Relationships>");
+        }
+
+        private static void WriteTable(TextWriter w, TableModel table)
+        {
+            TableDefinition t = table.Definition;
+            w.Write($"<table xmlns=\"{MainNs}\" id=\"{table.Id}\" name=\"{table.Name}\" displayName=\"{table.Name}\" ref=\"{t.Range}\" totalsRowShown=\"0\">");
+            w.Write($"<autoFilter ref=\"{t.Range}\"/>");
+            w.Write($"<tableColumns count=\"{t.Columns.Count}\">");
+            for (int i = 0; i < t.Columns.Count; i++)
+            {
+                w.Write($"<tableColumn id=\"{i + 1}\" name=\"");
+                // escaped like the header cell text, so both decode to the same name
+                XmlText.WriteAttribute(w, EscapeOoxmlEscapes(t.Columns[i]));
+                w.Write("\"/>");
+            }
+            w.Write("</tableColumns>");
+            w.Write("<tableStyleInfo");
+            if (t.Style != null)
+            {
+                w.Write($" name=\"{t.Style}\"");
+            }
+            w.Write($" showFirstColumn=\"{Flag(t.ShowFirstColumn)}\" showLastColumn=\"{Flag(t.ShowLastColumn)}\" showRowStripes=\"{Flag(t.ShowRowStripes)}\" showColumnStripes=\"{Flag(t.ShowColumnStripes)}\"/>");
+            w.Write("</table>");
+        }
+
+        private static string Flag(bool value) => value ? "1" : "0";
 
         private static string Num(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
@@ -166,6 +235,40 @@ namespace Doxa.Labs.Excel.Internal
                 w.Write("</mergeCells>");
             }
 
+            if (sheet.Hyperlinks.Count > 0)
+            {
+                w.Write("<hyperlinks>");
+                int id = 0;
+                foreach (HyperlinkModel link in sheet.Hyperlinks)
+                {
+                    w.Write($"<hyperlink ref=\"{link.Reference}\"");
+                    if (link.IsInternal)
+                    {
+                        w.Write(" location=\"");
+                        XmlText.WriteAttribute(w, link.Target);
+                        w.Write("\"");
+                    }
+                    else
+                    {
+                        w.Write($" r:id=\"rId{++id}\"");
+                    }
+                    w.Write("/>");
+                }
+                w.Write("</hyperlinks>");
+            }
+
+            if (sheet.Tables.Count > 0)
+            {
+                // relationship ids continue after the external hyperlinks, as in WriteSheetRels
+                int id = sheet.Hyperlinks.FindAll(h => !h.IsInternal).Count;
+                w.Write($"<tableParts count=\"{sheet.Tables.Count}\">");
+                foreach (TableModel table in sheet.Tables)
+                {
+                    w.Write($"<tablePart r:id=\"rId{++id}\"/>");
+                }
+                w.Write("</tableParts>");
+            }
+
             w.Write("</worksheet>");
         }
 
@@ -210,6 +313,18 @@ namespace Doxa.Labs.Excel.Internal
 
                 case CellKind.Empty:
                     w.Write("/>");
+                    break;
+
+                case CellKind.Boolean:
+                    w.Write(" t=\"b\"><v>");
+                    w.Write(cell.Text);
+                    w.Write("</v></c>");
+                    break;
+
+                case CellKind.Formula:
+                    w.Write("><f>");
+                    XmlText.WriteText(w, cell.Text);
+                    w.Write("</f></c>");
                     break;
 
                 default:
