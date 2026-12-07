@@ -5,7 +5,8 @@
 		<RootNamespace>Doxa.Labs.Excel</RootNamespace>
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
-		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+		<!-- Every build makes the package. Not during 'dotnet pack' (_IsPacking): packing inside its own build fails with NU5026 on a clean tree. -->
+		<GeneratePackageOnBuild Condition="'$(_IsPacking)' != 'true'">true</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Version>4.3.0</Version>
@@ -19,11 +20,36 @@
 		<RepositoryType>git</RepositoryType>
 		<NeutralLanguage>en</NeutralLanguage>
 		<PackageTags>Excel Office xlsx spreadsheet IO C# zero-dependency .NETStandard</PackageTags>
+		<!-- nuget.org page: a README without relative links, packed as README.md -->
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<!-- SourceLink: debuggers fetch the exact source of this build from GitHub -->
+		<PublishRepositoryUrl>true</PublishRepositoryUrl>
+		<EmbedUntrackedSources>true</EmbedUntrackedSources>
+		<!-- Symbols go to a separate .snupkg for the nuget.org symbol server -->
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+		<DebugType>portable</DebugType>
+		<Deterministic>true</Deterministic>
 		<PackageReleaseNotes>v4.3.0: ExcelStreamWriter for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties. Formula/Link renamed to ExcelFormula/ExcelLink. v4.2.0: workbooks, tables, typed values. v4.1.0: styles. v4.0.0: no package dependencies.</PackageReleaseNotes>
+	</PropertyGroup>
+
+	<!-- CI builds (GitHub Actions sets GITHUB_ACTIONS=true) use repository-relative paths in the PDB,
+	     so the same commit gives the same binaries on any machine. Local builds keep full paths for debugging. -->
+	<PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+		<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="Excel.Labs.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="README.nuget.md" Pack="true" PackagePath="README.md" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Build-time only: PrivateAssets="all" keeps it out of the package dependencies. The package must stay dependency-free. -->
+		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.404" PrivateAssets="all" />
 	</ItemGroup>
 
 </Project>
