@@ -71,7 +71,9 @@ namespace Excel.Labs.Tests
 
         public void Dispose()
         {
-            try { Directory.Delete(Path, true); } catch (IOException) { }
+            try { Directory.Delete(Path, true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
     }
 }

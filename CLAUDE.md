@@ -9,7 +9,7 @@ ExcelLabs is a small C# library (NuGet package `Excel.Labs`) for creating `.xlsx
 ## Commands
 
 ```powershell
-dotnet build --configuration Release   # build (CI does this on windows-latest, .NET 10 SDK)
+dotnet build --configuration Release   # build (CI: windows-latest, .NET 8 + 10 SDKs)
 dotnet test                            # runs Excel.Labs.Tests on net10.0, net8.0 and net472
 dotnet run --project Excel.Labs.NET10Demo   # run the current demo; writes an .xlsx under bin/.../Files/
 ```
