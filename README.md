@@ -1,27 +1,38 @@
 ﻿<p align="center">
-  <img src="https://user-images.githubusercontent.com/602600/144003492-52eb4611-acaf-4f42-94bf-236b252264c8.png" style="max-width:100%;" height="140" />
+  <img src="https://user-images.githubusercontent.com/602600/144003492-52eb4611-acaf-4f42-94bf-236b252264c8.png" height="120" alt="ExcelLabs">
 </p>
 
-| Source     | Badges                |
-| :------- | :------------------------- |
-| `Sponsorship` | [![Sponsorship](https://img.shields.io/badge/funding-github-%23EA4AAA)](https://github.com/sponsors/doxa-labs) |
-| `Workflows` | [![Workflow-Build-and-Test](https://github.com/doxa-labs/ExcelLabs/actions/workflows/workflow.yml/badge.svg?branch=master)](https://github.com/doxa-labs/ExcelLabs/actions/workflows/workflow.yml) |
-| `Stats` | [![Version](https://img.shields.io/nuget/v/Excel.Labs.svg?style=flat-square)](https://www.nuget.org/packages/Excel.Labs) [![Downloads](https://img.shields.io/nuget/dt/Excel.Labs.svg?style=flat-square)](https://www.nuget.org/packages/Excel.Labs) |
-| `License` | [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)|
-| `Github Activity` | ![GitHub commit activity](https://img.shields.io/github/commit-activity/y/doxa-labs/ExcelLabs) ![GitHub contributors](https://img.shields.io/github/contributors/doxa-labs/ExcelLabs) ![GitHub last commit](https://img.shields.io/github/last-commit/doxa-labs/ExcelLabs) ![GitHub search hit counter](https://img.shields.io/github/search/doxa-labs/ExcelLabs/ExcelLabs) ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/doxa-labs/ExcelLabs) ![GitHub repo size](https://img.shields.io/github/repo-size/doxa-labs/ExcelLabs)|
-| `Languages` | ![GitHub top language](https://img.shields.io/github/languages/top/doxa-labs/ExcelLabs) |
-| `Issue Tracking` | ![GitHub issues](https://img.shields.io/github/issues/doxa-labs/ExcelLabs) ![GitHub closed issues](https://img.shields.io/github/issues-closed/doxa-labs/ExcelLabs) ![GitHub closed pull requests](https://img.shields.io/github/issues-pr-closed/doxa-labs/ExcelLabs) ![GitHub pull requests](https://img.shields.io/github/issues-pr/doxa-labs/ExcelLabs) |
+<h3 align="center">Create Excel files from C#.<br>No dependencies, one small DLL, every .NET.</h3>
+
+<p align="center">
+  <a href="https://github.com/doxa-labs/ExcelLabs/actions/workflows/workflow.yml"><img src="https://github.com/doxa-labs/ExcelLabs/actions/workflows/workflow.yml/badge.svg?branch=master" alt="Build and test"></a>
+  <a href="https://github.com/doxa-labs/ExcelLabs/actions/workflows/codeql.yml"><img src="https://github.com/doxa-labs/ExcelLabs/actions/workflows/codeql.yml/badge.svg?branch=master" alt="CodeQL"></a>
+  <br>
+  <a href="https://www.nuget.org/packages/Excel.Labs"><img src="https://badgen.net/nuget/v/Excel.Labs?label=NuGet&color=004880" alt="NuGet version"></a>
+  <a href="https://www.nuget.org/packages/Excel.Labs"><img src="https://badgen.net/nuget/dt/Excel.Labs?label=downloads&color=004880" alt="NuGet downloads"></a>
+  <img src="https://badgen.net/badge/.NET%20Standard/2.0/512BD4" alt=".NET Standard 2.0">
+  <img src="https://badgen.net/badge/dependencies/0/2ea44f" alt="Zero dependencies">
+  <a href="LICENSE"><img src="https://badgen.net/badge/license/MIT/2ea44f" alt="MIT license"></a>
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="170"><b>164 tests</b><br><sub>on .NET 10, .NET 8 and .NET Framework 4.7.2</sub></td>
+    <td align="center" width="170"><b>0 dependencies</b><br><sub>writes the .xlsx format itself</sub></td>
+    <td align="center" width="170"><b>~100 KB</b><br><sub>one DLL, no OpenXml</sub></td>
+    <td align="center" width="170"><b>.NET Framework 4.6.2 to .NET 10</b><br><sub>one .NET Standard 2.0 build</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="#installation">Install</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#platform-support">Platform support</a> ·
+  <a href="#release-notes---v430---december-2026">Release notes</a> ·
+  <a href="https://github.com/sponsors/doxa-labs">Sponsor</a>
+</p>
 
 ***
-
-## Give a Star 🌟
-If you want to support **ExcelLabs** then you may give a star or be one of the sponsors.
-
-***
-
-## Welcome to Excel Labs
-
-ExcelLabs is an Excel Helper library written in C#. 
 
 ### Features
 
