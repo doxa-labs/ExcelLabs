@@ -25,6 +25,8 @@ dotnet add package Excel.Labs
 
 ## What's new in 4.x
 
+4.3.0 is the first 4.x package on nuget.org. It brings all of these steps at once:
+
 - **4.3.0:** `ExcelStreamWriter` for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties.
 - **4.2.0:** `ExcelWorkbook` with several sheets, Excel tables from `List<T>` and `DataTable`, typed values, formulas and links.
 - **4.1.0:** cell styles and sheet layout: fonts, colors, borders, number formats, merged cells, frozen panes, auto-fit.
@@ -37,6 +39,8 @@ Existing code keeps working: `SaveFile`, `SaveFileWithCleanXmlText`, `CleanTextF
 - `title` must be a plain file name: path separators and `..` throw an `ArgumentException`.
 - `"1,500"` is now text. Before 4.0 it was marked as a number and Excel asked to repair the file.
 - Values with characters XML does not allow throw in `SaveFile`. `SaveFileWithCleanXmlText` removes them.
+- Empty values (`""` or `null`) are written as empty cells.
+- Sheet names Excel does not accept are made valid: `: \ / ? * [ ]` become `_` and the name is cut to 31 characters.
 
 ## Quick start
 
