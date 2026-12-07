@@ -1,4 +1,6 @@
-﻿<p align="center">
+﻿<p align="right"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
+
+<p align="center">
   <img src="https://user-images.githubusercontent.com/602600/144003492-52eb4611-acaf-4f42-94bf-236b252264c8.png" height="120" alt="ExcelLabs">
 </p>
 
