@@ -3,8 +3,8 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
 		<RootNamespace>Doxa.Labs.Excel</RootNamespace>
-		<ApplicationIcon>doxalabs-logo.ico</ApplicationIcon>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Version>3.0.4</Version>
 		<Authors>Doxa Labs Ltd</Authors>
@@ -18,15 +18,6 @@
 		<NeutralLanguage>en</NeutralLanguage>
 		<PackageTags>Excel Office xls xlsx IO C# OpenXml Dataset .NETStandard</PackageTags>
 		<PackageReleaseNotes>.NET 10 &amp; .NET Framework Demo</PackageReleaseNotes>
-	</PropertyGroup>
-
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-		<DocumentationFile>C:\Users\fatih\Documents\GitHub\doxa-labs\ExcelLabs\Excel.Labs\Excel.Labs.xml</DocumentationFile>
-	</PropertyGroup>
-
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-		<DocumentationFile>C:\Users\fatih\Documents\Developer\GitHub\DoxaLabs\ExcelLabs\Excel.Labs\Excel.Labs.xml</DocumentationFile>
-		<OutputPath></OutputPath>
 	</PropertyGroup>
 
 	<ItemGroup>

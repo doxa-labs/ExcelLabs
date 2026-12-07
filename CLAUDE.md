@@ -9,14 +9,16 @@ ExcelLabs is a small C# library (NuGet package `Excel.Labs`) for creating `.xlsx
 ## Commands
 
 ```powershell
-dotnet build --configuration Release   # build (CI does this on windows-latest, .NET 10 SDK)
-dotnet test                            # CI runs this, but there are no test projects
+dotnet build --configuration Release   # build (CI: windows-latest, .NET 8 + 10 SDKs)
+dotnet test                            # runs Excel.Labs.Tests on net10.0, net8.0 and net472
 dotnet run --project Excel.Labs.NET10Demo   # run the current demo; writes an .xlsx under bin/.../Files/
 ```
 
 - Building the full solution requires Windows/.NET Framework reference assemblies (the `Excel.Labs.Demo` project is old-style csproj targeting net472). Building just `Excel.Labs/Excel.Labs.csproj` needs only the .NET SDK.
 - `GeneratePackageOnBuild` is on for the library, so every build produces the NuGet package. The package `Version` lives in `Excel.Labs/Excel.Labs.csproj` (currently 3.0.4) and must be bumped for releases; release notes go in the csproj `PackageReleaseNotes` and the README.
-- The Debug/Release `DocumentationFile` paths in the library csproj are hardcoded to machine-specific absolute paths — a known wart; XML doc comments are required on public members since docs are generated.
+- The library uses `GenerateDocumentationFile`, so XML doc comments are required on public members.
+- `Excel.Labs.Tests` (xUnit) references `DocumentFormat.OpenXml` only to validate generated files against the official schema (`XlsxAssert.IsValid`). That dependency must never move into the library.
+- End-of-life demo targets (net5/6/7, net472) are kept on purpose: the library promises support for old runtimes.
 
 ## Architecture
 
