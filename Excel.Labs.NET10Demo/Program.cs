@@ -117,6 +117,40 @@ var layout = new SheetOptions { FreezeRows = 2, AutoFitColumns = true }
     .SetRowHeight(1, 28);
 ExcelLabs.SaveFile(title + " (styled)", path, "Sales", report, layout);
 
+// v4.2.0: a workbook with several sheets, an Excel table from a list, typed values, formulas and links
+var products = new List<Product>
+{
+    new() { Id = 1, Name = "Keyboard", Price = 1499.90m, Added = new DateTime(2026, 1, 15), InStock = true },
+    new() { Id = 2, Name = "Mouse", Price = 349m, Added = new DateTime(2026, 3, 2), InStock = false },
+    new() { Id = 3, Name = "Monitor 27\"", Price = 8999.99m, Added = new DateTime(2026, 6, 30), InStock = true },
+};
+
+var workbook = new ExcelWorkbook();
+ExcelSheet productSheet = workbook.AddSheet("Products");
+productSheet.Options.FreezeRows = 1;
+productSheet.Options.AutoFitColumns = true;
+productSheet.AddTable(products, "A1", new TableOptions { Name = "Products" });
+
+ExcelSheet summary = workbook.AddSheet("Summary");
+summary.Options.AutoFitColumns = true;
+summary.Add(new Cellx(1, "Products"))
+       .Add(new Cellx(1, new Formula("COUNTA(Products[Name])")))
+       .Add(new Cellx(2, "Total price"))
+       .Add(new Cellx(2, new Formula("SUM(Products[Price])")) { Style = new CellStyle { NumberFormat = "#,##0.00" } })
+       .Add(new Cellx(3, "In stock"))
+       .Add(new Cellx(3, new Formula("COUNTIF(Products[InStock],TRUE)")))
+       .Add(new Cellx(4, "Created"))
+       .Add(new Cellx(4, new DateTime(2026, 12, 7)))
+       .Add(new Cellx(5, "Website"))
+       .Add(new Cellx(5, new Link("https://github.com/doxa-labs/ExcelLabs", "ExcelLabs on GitHub")))
+       .Add(new Cellx(6, "Back to list"))
+       .Add(new Cellx(6, new Link("#Products!A1", "Products sheet")));
+
+workbook.SaveFile(title + " (workbook)", path);
+
+// v4.2.0: one line for a whole list
+ExcelLabs.SaveList(title + " (list)", path, "Products", products);
+
 // clean not-allowed XML characters
 string safeToWriteText = ExcelLabs.CleanTextForXml(title + " safe");
 Console.WriteLine("Safe text: " + safeToWriteText);
@@ -131,3 +165,19 @@ Console.WriteLine("7 to column letter: " + excelColumnLetter7); // G
 
 Console.WriteLine("Done. Check the path now to see the Excel file.");
 Console.ReadLine();
+// a sample type for AddTable and SaveList
+class Product
+{
+    [ExcelColumn(Order = 0)]
+    public int Id { get; set; }
+
+    [ExcelColumn(Name = "Name", Order = 1)]
+    public string Name { get; set; } = "";
+
+    [ExcelColumn(NumberFormat = "#,##0.00")]
+    public decimal Price { get; set; }
+
+    public DateTime Added { get; set; }
+
+    public bool InStock { get; set; }
+}

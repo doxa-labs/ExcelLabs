@@ -163,137 +163,55 @@ namespace Doxa.Labs.Excel.Models
             return CellReference.ColumnIndex(columnLetter);
         }
 
+        /// <summary>
+        /// Saves a list as an .xlsx file with one table: a header row from the property names, then one row per item.
+        /// The header row is frozen and the columns are auto-fitted.
+        /// </summary>
+        /// <typeparam name="T">The item type. Its public readable properties become columns.</typeparam>
+        /// <param name="title">File name without the .xlsx extension. It cannot contain path separators.</param>
+        /// <param name="path">The folder to write the file into.</param>
+        /// <param name="sheetName">Worksheet name.</param>
+        /// <param name="items">The rows.</param>
+        /// <param name="options">Excel table or plain cells, name and style. Null writes an Excel table.</param>
+        public static void SaveList<T>(string title, string path, string sheetName, IEnumerable<T> items, TableOptions? options = null)
+        {
+            ListWorkbook(sheetName, items, options).SaveFile(title, path);
+        }
+
+        /// <summary>
+        /// Returns a list as .xlsx bytes with one table, for example to return it from a web API.
+        /// </summary>
+        /// <typeparam name="T">The item type. Its public readable properties become columns.</typeparam>
+        /// <param name="sheetName">Worksheet name.</param>
+        /// <param name="items">The rows.</param>
+        /// <param name="options">Excel table or plain cells, name and style. Null writes an Excel table.</param>
+        public static byte[] ListToBytes<T>(string sheetName, IEnumerable<T> items, TableOptions? options = null)
+        {
+            return ListWorkbook(sheetName, items, options).ToBytes();
+        }
+
+        private static ExcelWorkbook ListWorkbook<T>(string sheetName, IEnumerable<T> items, TableOptions? options)
+        {
+            var workbook = new ExcelWorkbook();
+            ExcelSheet sheet = workbook.AddSheet(sheetName);
+            sheet.Options.FreezeRows = 1;
+            sheet.Options.AutoFitColumns = true;
+            sheet.AddTable(items, "A1", options);
+            return workbook;
+        }
+
         private static void Save(string title, string path, string sheetName, List<Cellx> cells, bool cleanXmlText, SheetOptions? options)
         {
             // Build first: invalid input throws before any file is created.
             WorkbookModel workbook = Build(sheetName, cells, cleanXmlText, options);
-            string fullPath = Path.Combine(path, ValidateTitle(title) + ".xlsx");
-
-            using (var file = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                XlsxWriter.Write(file, workbook);
-            }
+            FileOutput.Write(title, path, workbook);
         }
 
         private static WorkbookModel Build(string sheetName, IEnumerable<Cellx>? cells, bool cleanXmlText, SheetOptions? options)
         {
-            // check for null cell list
-            if (cells == null)
-            {
-                throw new NullCellListException("Cell List cannot be null.");
-            }
-
             var workbook = new WorkbookModel();
-            var sheet = new SheetModel(SheetNames.Sanitize(sheetName));
-
-            // ordered cells (no column name) go after the last used column of the same row
-            var lastColumnOfRow = new Dictionary<int, int>();
-
-            foreach (Cellx item in cells)
-            {
-                if (item == null)
-                {
-                    throw new NullCellListException("Cell List cannot contain null cells.");
-                }
-
-                // check for rowindex == 0
-                if (item.RowIndex < 1)
-                {
-                    throw new ZeroIndexException("RowIndex should be greater than 0. It starts from 1.");
-                }
-
-                if (item.RowIndex > ExcelLimits.MaxRows)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(cells), $"RowIndex {item.RowIndex} is above the Excel limit of {ExcelLimits.MaxRows} rows.");
-                }
-
-                int column = ResolveColumn(item, lastColumnOfRow);
-                lastColumnOfRow.TryGetValue(item.RowIndex, out int lastUsed);
-                lastColumnOfRow[item.RowIndex] = Math.Max(lastUsed, column);
-
-                string value = cleanXmlText ? CleanTextForXml(item.Value) : item.Value ?? "";
-                CellModel cell = ResolveCell(value, CellReference.Create(column, item.RowIndex));
-                cell.Style = workbook.Styles.Register(item.Style);
-                sheet.Set(item.RowIndex, column, cell);
-            }
-
-            sheet.ApplyOptions(options, workbook.Styles);
-            workbook.Sheets.Add(sheet);
+            SheetBuilder.Add(workbook, sheetName, cells, cleanXmlText, options, Array.Empty<TableDefinition>());
             return workbook;
-        }
-
-        private static int ResolveColumn(Cellx item, Dictionary<int, int> lastColumnOfRow)
-        {
-            if (Cellx.IsOrdered(item.ColumnName))
-            {
-                lastColumnOfRow.TryGetValue(item.RowIndex, out int last);
-                if (last >= ExcelLimits.MaxColumns)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(item), $"Row {item.RowIndex} has more than {ExcelLimits.MaxColumns} columns, the Excel limit.");
-                }
-                return last + 1;
-            }
-
-            int column = CellReference.ColumnIndex(item.ColumnName.Trim());
-            if (column == 0)
-            {
-                throw new ArgumentException($"'{item.ColumnName}' is not a valid column name (row {item.RowIndex}). Use letters from A to XFD, or leave it empty for the next column.");
-            }
-            return column;
-        }
-
-        // xsd:double without the INF/NaN forms. Thousand separators and decimal commas are text.
-        private static readonly Regex NumberPattern =
-            new Regex(@"^\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$", RegexOptions.CultureInvariant);
-
-        /// <summary>
-        /// Detects the correct value type. A value is a number only in the invariant format (1500, -2.5, 1e3),
-        /// so the result does not depend on the machine's culture.
-        /// </summary>
-        private static CellModel ResolveCell(string value, string reference)
-        {
-            if (value.Length == 0)
-            {
-                return new CellModel { Kind = CellKind.Empty };
-            }
-
-            if (NumberPattern.IsMatch(value)
-                && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
-                && !double.IsInfinity(number) && !double.IsNaN(number))
-            {
-                return new CellModel { Kind = CellKind.Number, Text = number.ToString("R", CultureInfo.InvariantCulture) };
-            }
-
-            XmlText.EnsureValid(value, $"The value of cell {reference}");
-            if (value.Length > ExcelLimits.MaxCellTextLength)
-            {
-                throw new ArgumentException($"The value of cell {reference} has {value.Length} characters. Excel allows at most {ExcelLimits.MaxCellTextLength}.");
-            }
-
-            return new CellModel { Kind = CellKind.String, Text = value };
-        }
-
-        // Windows device names. Rejected on every platform so a title behaves the same everywhere.
-        private static readonly Regex ReservedFileName =
-            new Regex(@"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-        private static string ValidateTitle(string title)
-        {
-            if (string.IsNullOrWhiteSpace(title))
-            {
-                throw new ArgumentException("Title cannot be empty.", nameof(title));
-            }
-
-            // The title is a file name: separators or ".." would write outside the target folder.
-            bool invalid = title.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-                || title.IndexOf('/') >= 0 || title.IndexOf('\\') >= 0
-                || title == "." || title == ".."
-                || ReservedFileName.IsMatch(title);
-            if (invalid)
-            {
-                throw new ArgumentException($"Title '{title}' is not a valid file name. Remove path separators and characters such as : * ? \" < > |.", nameof(title));
-            }
-            return title;
         }
     }
 }

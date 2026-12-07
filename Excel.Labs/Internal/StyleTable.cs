@@ -39,18 +39,29 @@ namespace Doxa.Labs.Excel.Internal
         }
 
         /// <summary>Returns the cell format index for a style. Null means the default format, 0.</summary>
-        public int Register(CellStyle? style)
+        public int Register(CellStyle? style) => Register(style, null);
+
+        /// <summary>
+        /// Returns the cell format index for a style. When the style sets no number format, the fallback is used:
+        /// dates get a date format without the caller building a style.
+        /// </summary>
+        public int Register(CellStyle? style, NumberFormats.Default? fallback)
         {
-            if (style == null)
+            bool useFallback = fallback != null && string.IsNullOrEmpty(style?.NumberFormat);
+            if (style == null && !useFallback)
             {
                 return 0;
             }
+            style ??= new CellStyle();
 
             int font = _fonts.Add(FontXml(style));
             int fill = style.FillColor == null ? 0 : _fills.Add(
                 $"<fill><patternFill patternType=\"solid\"><fgColor rgb=\"{Color(style.FillColor, nameof(style.FillColor))}\"/><bgColor indexed=\"64\"/></patternFill></fill>");
             int border = style.Border == BorderLine.None ? 0 : _borders.Add(BorderXml(style));
-            int numberFormat = NumberFormatId(style.NumberFormat);
+            int numberFormat = useFallback
+                ? (fallback!.BuiltInId ?? NumberFormatId(fallback.Code))
+                : NumberFormatId(style.NumberFormat);
+            string? estimateFormat = useFallback ? fallback!.Estimate : style.NumberFormat;
             string alignment = AlignmentXml(style);
 
             string xf = $"<xf numFmtId=\"{numberFormat}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\""
@@ -68,7 +79,7 @@ namespace Doxa.Labs.Excel.Internal
             }
             if (index == _fontOfFormat.Count)
             {
-                _fontOfFormat.Add((style.FontSize ?? DefaultFontSize, style.Bold, numberFormat == 0 ? null : style.NumberFormat, style.WrapText));
+                _fontOfFormat.Add((style.FontSize ?? DefaultFontSize, style.Bold, numberFormat == 0 ? null : estimateFormat, style.WrapText));
             }
             return index;
         }

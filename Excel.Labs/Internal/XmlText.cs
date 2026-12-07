@@ -84,6 +84,29 @@ namespace Doxa.Labs.Excel.Internal
             return -1;
         }
 
+        /// <summary>Returns the text without characters XML 1.0 does not allow.</summary>
+        public static string RemoveInvalid(string value)
+        {
+            if (IndexOfInvalidChar(value) < 0)
+            {
+                return value;
+            }
+            var sb = new System.Text.StringBuilder(value.Length);
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+                {
+                    sb.Append(c).Append(value[++i]);
+                }
+                else if (IndexOfInvalidChar(c.ToString()) < 0)
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
         /// <summary>True when the text needs xml:space="preserve" to keep its outer whitespace.</summary>
         public static bool NeedsPreserve(string value)
         {
