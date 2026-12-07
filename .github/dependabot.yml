@@ -9,10 +9,15 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     groups:
+      # Safe test-tool updates come in one PR. A major bump can drop
+      # net472 or net8.0, so it comes alone.
       xunit:
         patterns:
           - "xunit*"
           - "Microsoft.NET.Test.Sdk"
+        update-types:
+          - minor
+          - patch
 
   # GitHub Actions used by the workflows in .github/workflows.
   - package-ecosystem: github-actions
@@ -21,3 +26,7 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
