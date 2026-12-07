@@ -21,12 +21,15 @@ dotnet add package Excel.Labs
 ```csharp
 using Doxa.Labs.Excel.Models;
 
+string path = AppDomain.CurrentDomain.BaseDirectory;
+
 var cells = new List<Cellx>
 {
     new Cellx(1, "Region"), new Cellx(1, "Q1"),        // no column name: next free column
     new Cellx(2, "Europe"), new Cellx(2, "120500.5"),  // invariant numbers become numbers
-    new Cellx(3, "Total", "A"),
-    new Cellx(3, new ExcelFormula("SUM(B2:B2)"), "B"),
+    new Cellx(3, "Asia"),   new Cellx(3, "98200"),
+    new Cellx(4, "Total", "A"),
+    new Cellx(4, new ExcelFormula("SUM(B2:B3)"), "B"), // calculated when Excel opens the file
 };
 
 ExcelLabs.SaveFile("report", path, "Sales", cells);   // writes report.xlsx
