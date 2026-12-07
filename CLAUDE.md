@@ -50,4 +50,4 @@ Rules the writer relies on:
 
 Verify generated files with the tests (`XlsxAssert.IsValid` runs the official validator) and, on a machine with Excel, `tools/Test-InExcel.ps1`, which opens files in real Excel and reports any that need repair.
 
-When the public API changes, update the demo projects (at minimum `Excel.Labs.NET10Demo`) and the usage examples in `README.md`, which serves as the package documentation.
+When the public API changes, update the demo projects (at minimum `Excel.Labs.NET10Demo`) and the usage examples in `README.md`, which serves as the package documentation. `README.tr.md` is its Turkish twin: give it the same change (same sections and code blocks, translated text and release notes), and keep the `English · Türkçe` switch at the top of both.
