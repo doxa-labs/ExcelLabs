@@ -9,8 +9,9 @@ using Xunit;
 namespace Excel.Labs.Tests
 {
     /// <summary>
-    /// Tests in this collection run alone, after all other tests: <see cref="GC.GetTotalMemory(bool)"/>
+    /// Tests in this collection run alone, after the parallel collections: <see cref="GC.GetTotalMemory(bool)"/>
     /// measures the whole process, so tests running in parallel would add their allocations.
+    /// Every test that measures process memory must join this collection.
     /// </summary>
     [CollectionDefinition(Name, DisableParallelization = true)]
     public sealed class MemoryCollection
