@@ -18,7 +18,7 @@
 <table align="center">
   <tr>
     <td align="center" width="170"><b>164 tests</b><br><sub>on .NET 10, .NET 8 and .NET Framework 4.7.2</sub></td>
-    <td align="center" width="170"><b>0 dependencies</b><br><sub>writes the .xlsx format itself</sub></td>
+    <td align="center" width="170"><b>Millions of rows</b><br><sub>streaming writer, flat memory</sub></td>
     <td align="center" width="170"><b>~100 KB</b><br><sub>one DLL, no OpenXml</sub></td>
     <td align="center" width="170"><b>.NET Framework 4.6.2 to .NET 10</b><br><sub>one .NET Standard 2.0 build</sub></td>
   </tr>
@@ -28,7 +28,7 @@
   <a href="#installation">Install</a> ·
   <a href="#features">Features</a> ·
   <a href="#platform-support">Platform support</a> ·
-  <a href="#release-notes---v430---december-2026">Release notes</a> ·
+  <a href="#release-notes">Release notes</a> ·
   <a href="https://github.com/sponsors/doxa-labs">Sponsor</a>
 </p>
 
@@ -111,6 +111,8 @@ PM> Install-Package Excel.Labs
 ```C#
 > dotnet add package Excel.Labs
 ```
+
+<a name="release-notes"></a>
 
 #### Release Notes - v4.3.0 - December 2026
 - **New:** `ExcelStreamWriter` writes millions of rows with flat memory (100,000 rows in about half a second).
