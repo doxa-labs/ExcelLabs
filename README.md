@@ -110,6 +110,7 @@ PM> Install-Package Excel.Labs
 - **New:** printing: landscape, paper size, fit to page width, repeated header rows, page header and footer. `ShowGridLines = false` for clean reports.
 - **New:** document properties (title, author, company...) with `ExcelWorkbook.Properties`.
 - **Renamed:** `Formula` → `ExcelFormula` and `Link` → `ExcelLink`, so they do not clash with `DocumentFormat.OpenXml` types.
+- **Package:** a README on the nuget.org page, SourceLink and a symbol package (`.snupkg`), so you can step into the library source while debugging. Still no package dependencies.
 
 #### Release Notes - v4.2.0 - December 2026
 - **New:** `ExcelWorkbook` and `ExcelSheet` for workbooks with several sheets.
