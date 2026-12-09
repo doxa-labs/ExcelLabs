@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something Excel.Labs should write or support.
+title: "[Feature]: "
+labels: ["enhancement", "needs triage"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need?
+      description: The problem you want to solve, not only the API you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How would you like to use it?
+      description: A short code sketch of the API you would call.
+      render: csharp
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today?
+      description: Workarounds or other libraries you use for this.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the existing issues and the [wiki](https://github.com/doxa-labs/ExcelLabs/wiki).
+          required: true

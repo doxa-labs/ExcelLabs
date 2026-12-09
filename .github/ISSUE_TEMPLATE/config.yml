@@ -1,5 +1,11 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
     url: https://github.com/doxa-labs/ExcelLabs/security/advisories/new
     about: Please report security problems privately, not in a public issue. See SECURITY.md.
+  - name: Ask a question
+    url: https://github.com/doxa-labs/ExcelLabs/discussions
+    about: How do I...? Ask in Discussions.
+  - name: Read the guide
+    url: https://github.com/doxa-labs/ExcelLabs/wiki
+    about: Examples and recipes in English and Turkish.
