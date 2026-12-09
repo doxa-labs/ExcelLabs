@@ -1,7 +1,11 @@
 ﻿<p align="right"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
 <p align="center">
-  <img src="https://user-images.githubusercontent.com/602600/144003492-52eb4611-acaf-4f42-94bf-236b252264c8.png" height="120" alt="ExcelLabs">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo-dark.svg">
+    <img src="docs/brand/logo-dark.svg" height="120" alt="ExcelLabs">
+  </picture>
 </p>
 
 <h3 align="center">Create Excel files from C#.<br>No dependencies, one small DLL, every .NET.</h3>
@@ -86,6 +90,9 @@ gantt
     section .NET 10
     Microsoft      :        2025-11-11, 2028-11-14
     Excel.Labs     :active, 2026-06-03, 2029-12-31
+    section .NET 11
+    Microsoft      :        2026-11-10, 2028-11-14
+    Excel.Labs     :active, 2026-11-10, 2029-12-31
 ```
 
 | Runtime | Microsoft support ends | Excel.Labs | How we check it |
@@ -99,6 +106,7 @@ gantt
 | .NET 8 (LTS) | Ended Nov 2026 | ✅ Supported | Tests run on net8.0, demo app |
 | .NET 9 | Ended Nov 2026 | ✅ Supported | .NET Standard 2.0 build |
 | .NET 10 (LTS) | Nov 2028 | ✅ Supported | Tests run on net10.0, demo app |
+| .NET 11 | Nov 2028 | ✅ Supported | .NET Standard 2.0 build |
 
 Excel.Labs versions over the years: v1 (2019, first .NET Standard 2.0 release), v2 (2021, .NET 5), v3 (2024, OpenXml 3, .NET 8), v3.0.4 (June 2026, .NET 10), v4 (December 2026, no dependencies).
 
@@ -115,6 +123,11 @@ PM> Install-Package Excel.Labs
 ```
 
 <a name="release-notes"></a>
+
+#### Release Notes - v4.3.1 - December 2026
+- **Package icon:** Visual Studio and nuget.org now show the Excel.Labs logo next to the package.
+- **New logo:** an X on a spreadsheet grid. This README shows a white logo on dark themes and a navy one on light themes.
+- No code changes. The library is the same as in 4.3.0.
 
 #### Release Notes - v4.3.0 - December 2026
 - **New:** `ExcelStreamWriter` writes millions of rows with flat memory (100,000 rows in about half a second).

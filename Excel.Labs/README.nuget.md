@@ -25,6 +25,8 @@ dotnet add package Excel.Labs
 
 ## What's new in 4.x
 
+- **4.3.1:** a package icon and a new logo. No code changes.
+
 4.3.0 is the first 4.x package on nuget.org. It brings all of these steps at once:
 
 - **4.3.0:** `ExcelStreamWriter` for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties.

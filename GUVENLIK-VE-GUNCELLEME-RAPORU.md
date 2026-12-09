@@ -4,11 +4,11 @@
 **Kapsam:** `Excel.Labs` kütüphanesi (NuGet paketi), demo projeleri, CI workflow ve repo yapısı
 **Kullanılan araçlar:** `dotnet list package --vulnerable --include-transitive`, `dotnet list package --outdated`, Release build uyarı analizi, manuel kod incelemesi
 
-> **Durum (8 Aralık 2026):** v4.0–v4.3 ve sonraki repo PR'ları maddelerin çoğunu kapattı. Her maddenin güncel durumu [6. bölümdeki tablonun](#6-öncelikli-aksiyon-tablosu) **Durum** sütununda yazar. Aşağıdaki 1–5. bölümler Temmuz 2026'daki durumu anlatır ve değiştirilmedi.
+> **Durum (9 Aralık 2026):** v4.0–v4.3 ve sonraki repo PR'ları maddelerin çoğunu kapattı. Her maddenin güncel durumu [6. bölümdeki tablonun](#6-öncelikli-aksiyon-tablosu) **Durum** sütununda yazar. Aşağıdaki 1–5. bölümler Temmuz 2026'daki durumu anlatır ve değiştirilmedi.
 >
 > - Kütüphanenin artık hiç paket bağımlılığı yok (v4.0.0). 2.1'deki `DocumentFormat.OpenXml` yalnız test projesinde, çıktıyı resmi şemayla doğrulamak için kalır.
 > - Raporun tabloda olmayan maddeleri: 3.4 ✅ (v4.0.0: hücre tipi temizlenmiş metinden hesaplanır), 3.6 🟡 (boş metin → `"-"` davranışı belgelendi, değişikliği bir sonraki major sürüme kaldı), 2.2'deki EOL notu ✅ (README "Platform support" bölümü).
-> - Açık kalanlar: `PackageIcon` (logo dosyası gerekir), GitHub'da private vulnerability reporting ayarı, nuget.org hesap ayarları (madde 11).
+> - Açık kalanlar: GitHub'da private vulnerability reporting ayarı, nuget.org 2FA ve prefix reservation kontrolü (madde 11).
 
 ---
 
@@ -182,10 +182,10 @@ Rapor kapsamında doğrulanamayan ama kontrol edilmesi gereken hesap tarafı aya
 | 5 | 🟠 Orta | `SECURITY.md` + Dependabot + CodeQL (5.2, 5.3) | Gelecek açıklardan otomatik haberdar olma | ✅ Yapıldı: `SECURITY.md` ([#28](https://github.com/doxa-labs/ExcelLabs/pull/28)), Dependabot ([#29](https://github.com/doxa-labs/ExcelLabs/pull/29)), CodeQL ([#30](https://github.com/doxa-labs/ExcelLabs/pull/30)). ⚠️ Repo ayarında private vulnerability reporting açılmalı |
 | 6 | 🟠 Orta | Hardcoded `DocumentationFile` → `GenerateDocumentationFile` (4.1) | Herkes build alabilir | ✅ Yapıldı: `GenerateDocumentationFile` ([#22](https://github.com/doxa-labs/ExcelLabs/pull/22)). Eski `Excel.Labs.xml` repodan silindi ve `.gitignore`'a eklendi ([#34](https://github.com/doxa-labs/ExcelLabs/pull/34)) |
 | 7 | 🟠 Orta | net472 demosunun `packages.config`'ini düzelt veya demoyu SDK-style'a taşı (2.2) | Demo gerçekten çalışır hale gelir | ✅ Yapıldı: v4.0.0 ([#23](https://github.com/doxa-labs/ExcelLabs/pull/23)). Bağımlılık kalmadığı için `packages.config` silindi, demo yalnız proje referansı kullanır |
-| 8 | 🟡 Düşük | `PackageReadmeFile`, `PackageIcon`, SourceLink, snupkg (4.2) | nuget.org görünürlüğü ve doğrulanabilirlik | 🟡 Kısmen: README, SourceLink, snupkg, deterministic build ([#32](https://github.com/doxa-labs/ExcelLabs/pull/32)). `PackageIcon` açık |
+| 8 | 🟡 Düşük | `PackageReadmeFile`, `PackageIcon`, SourceLink, snupkg (4.2) | nuget.org görünürlüğü ve doğrulanabilirlik | ✅ Yapıldı: README, SourceLink, snupkg, deterministic build ([#32](https://github.com/doxa-labs/ExcelLabs/pull/32)). `PackageIcon` v4.3.1 ile geldi |
 | 9 | 🟡 Düşük | Test projesi ekle, `OpenXmlValidator` ile doğrula (5.4) | CI'daki `dotnet test` anlamlı olur | ✅ Yapıldı: `Excel.Labs.Tests` ([#22](https://github.com/doxa-labs/ExcelLabs/pull/22)). net10.0, net8.0 ve net472 üzerinde çalışır, her dosya resmi şemayla doğrulanır |
 | 10 | 🟢 Düşük | Kod tekrarını tek core metoda indir, gereksiz `Dispose()` çağrılarını sil (3.7, 3.8) | Bakım kolaylığı | ✅ Yapıldı: v4.0.0 ([#23](https://github.com/doxa-labs/ExcelLabs/pull/23)). Bütün giriş noktaları `SheetBuilder` + `XlsxWriter` yolundan geçer, OpenXml kodu kalmadı |
-| 11 | 🟢 Düşük | nuget.org 2FA / Trusted Publishing / prefix reservation kontrolü (5.5) | Tedarik zinciri (supply chain) güvenliği | ⏳ Açık: nuget.org hesap ayarı, paket sahibi yapar |
+| 11 | 🟢 Düşük | nuget.org 2FA / Trusted Publishing / prefix reservation kontrolü (5.5) | Tedarik zinciri (supply chain) güvenliği | 🟡 Kısmen: yayın Trusted Publishing ile yapılır (`release.yml`, saklanan API key yok). 2FA ve prefix reservation nuget.org hesap ayarıdır, paket sahibi kontrol eder |
 
 **Not:** 3.6'daki `CleanTextForXml` boş metin → `"-"` davranışı bir breaking change olacağı için ancak bir sonraki major sürümde (4.0) değiştirilmelidir; şimdilik sadece dokümante edilmesi yeterli.
 

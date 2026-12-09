@@ -9,7 +9,7 @@
 		<GeneratePackageOnBuild Condition="'$(_IsPacking)' != 'true'">true</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<Version>4.3.0</Version>
+		<Version>4.3.1</Version>
 		<Authors>Doxa Labs Ltd</Authors>
 		<Company>Doxa Labs Ltd</Company>
 		<Product>Doxa Lab's Excel Tools</Product>
@@ -22,6 +22,8 @@
 		<PackageTags>excel xlsx spreadsheet openxml-alternative export report streaming zero-dependency netstandard csharp</PackageTags>
 		<!-- nuget.org page: a README without relative links, packed as README.md -->
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<!-- One opaque icon for light and dark themes; source: docs/brand/logo-dark.svg -->
+		<PackageIcon>icon.png</PackageIcon>
 		<!-- SourceLink: debuggers fetch the exact source of this build from GitHub -->
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
@@ -30,7 +32,7 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<DebugType>portable</DebugType>
 		<Deterministic>true</Deterministic>
-		<PackageReleaseNotes>v4.3.0: ExcelStreamWriter for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties. Formula/Link renamed to ExcelFormula/ExcelLink. v4.2.0: workbooks, tables, typed values. v4.1.0: styles. v4.0.0: no package dependencies.</PackageReleaseNotes>
+		<PackageReleaseNotes>v4.3.1: package icon and new logo, no code changes. v4.3.0: ExcelStreamWriter for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties. Formula/Link renamed to ExcelFormula/ExcelLink. v4.2.0: workbooks, tables, typed values. v4.1.0: styles. v4.0.0: no package dependencies.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<!-- CI builds (GitHub Actions sets GITHUB_ACTIONS=true) use repository-relative paths in the PDB,
@@ -45,6 +47,7 @@
 
 	<ItemGroup>
 		<None Include="README.nuget.md" Pack="true" PackagePath="README.md" />
+		<None Include="icon.png" Pack="true" PackagePath="" />
 	</ItemGroup>
 
 	<ItemGroup>
