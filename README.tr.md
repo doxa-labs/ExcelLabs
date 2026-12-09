@@ -26,7 +26,7 @@
     <td align="center" width="170"><b>164 test</b><br><sub>.NET 10, .NET 8 ve .NET Framework 4.7.2'de</sub></td>
     <td align="center" width="170"><b>Milyonlarca satır</b><br><sub>akışla yazma, sabit bellek</sub></td>
     <td align="center" width="170"><b>~100 KB</b><br><sub>tek DLL, OpenXml yok</sub></td>
-    <td align="center" width="170"><b>.NET Framework 4.6.2'den .NET 10'a</b><br><sub>tek .NET Standard 2.0 derlemesi</sub></td>
+    <td align="center" width="170"><b>.NET Framework 4.6.2'den .NET 11'e</b><br><sub>tek .NET Standard 2.0 derlemesi</sub></td>
   </tr>
 </table>
 
@@ -46,7 +46,7 @@ Bu kütüphaneyle karmaşık kod yazmadan C# ile Excel dosyası oluşturursunuz.
 
 - **Sıfır bağımlılık** (v4.0.0'dan beri): Paket .xlsx biçimini kendisi yazar. DocumentFormat.OpenXml ve System.IO.Packaging gerekmez.
 - **Küçük:** Yaklaşık 100 KB'lık tek bir DLL. v3, her uygulamaya yaklaşık 8,5 MB OpenXml derlemesi ekliyordu.
-- **.NET Standard 2.0'ın çalıştığı her yerde çalışır:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5'ten .NET 10'a, Mono, Xamarin ve Unity.
+- **.NET Standard 2.0'ın çalıştığı her yerde çalışır:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5'ten .NET 11'e, Mono, Xamarin ve Unity.
 - **Stil ve düzen:** yazı tipi, renk, kenarlık, sayı biçimi, birleştirilmiş başlık, sabit bölme, otomatik sütun genişliği.
 - **Veri:** birden çok sayfa, `List<T>` ya da `DataTable`'dan Excel tablosu, tipli değerler, formüller, bağlantılar.
 - **Kurallar ve çıktı:** koşullu biçimlendirme, açılır liste, not, yazdırma, sayfa koruması ve milyonlarca satır için akışla yazma.

@@ -13,7 +13,7 @@
 		<Authors>Doxa Labs Ltd</Authors>
 		<Company>Doxa Labs Ltd</Company>
 		<Product>Doxa Lab's Excel Tools</Product>
-		<Description>Create Excel .xlsx files from C#. No dependencies, one small DLL, every .NET: styles, Excel tables from List&lt;T&gt; and DataTable, typed values, formulas, conditional formats, dropdowns, notes, sheet protection and a streaming writer for millions of rows. .NET Standard 2.0: .NET Framework 4.6.2 to .NET 10, Linux, macOS, Windows, Android and iOS.</Description>
+		<Description>Create Excel .xlsx files from C#. No dependencies, one small DLL, every .NET: styles, Excel tables from List&lt;T&gt; and DataTable, typed values, formulas, conditional formats, dropdowns, notes, sheet protection and a streaming writer for millions of rows. .NET Standard 2.0: .NET Framework 4.6.2 to .NET 11, Linux, macOS, Windows, Android and iOS.</Description>
 		<Copyright>© 2019-2026 Doxa Labs Ltd. All Rights Reserved.</Copyright>
 		<PackageProjectUrl>https://doxalabs.co.uk</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/doxa-labs/ExcelLabs.git</RepositoryUrl>

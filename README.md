@@ -26,7 +26,7 @@
     <td align="center" width="170"><b>164 tests</b><br><sub>on .NET 10, .NET 8 and .NET Framework 4.7.2</sub></td>
     <td align="center" width="170"><b>Millions of rows</b><br><sub>streaming writer, flat memory</sub></td>
     <td align="center" width="170"><b>~100 KB</b><br><sub>one DLL, no OpenXml</sub></td>
-    <td align="center" width="170"><b>.NET Framework 4.6.2 to .NET 10</b><br><sub>one .NET Standard 2.0 build</sub></td>
+    <td align="center" width="170"><b>.NET Framework 4.6.2 to .NET 11</b><br><sub>one .NET Standard 2.0 build</sub></td>
   </tr>
 </table>
 
@@ -46,7 +46,7 @@ This tool provides a C# based solution to create Excel files without complex que
 
 - **Zero dependencies** since v4.0.0: the package writes the .xlsx format itself. No DocumentFormat.OpenXml, no System.IO.Packaging.
 - **Small:** one DLL of about 100 KB. v3 pulled about 8.5 MB of OpenXml assemblies into every app.
-- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5 to .NET 10, Mono, Xamarin and Unity.
+- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5 to .NET 11, Mono, Xamarin and Unity.
 - **Styles and layout:** fonts, colors, borders, number formats, merged titles, frozen panes, auto-fit columns.
 - **Data:** several sheets, Excel tables from `List<T>` or `DataTable`, typed values, formulas, links.
 - **Rules and output:** conditional formats, dropdowns, notes, printing, sheet protection, and a streaming writer for millions of rows.

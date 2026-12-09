@@ -7,10 +7,10 @@
 | **164 tests** | on .NET 10, .NET 8 and .NET Framework 4.7.2 |
 | **Millions of rows** | streaming writer, flat memory |
 | **~100 KB** | one DLL, no OpenXml |
-| **.NET Framework 4.6.2 to .NET 10** | one .NET Standard 2.0 build |
+| **.NET Framework 4.6.2 to .NET 11** | one .NET Standard 2.0 build |
 
 - **Zero dependencies** since v4.0.0. No DocumentFormat.OpenXml, no System.IO.Packaging.
-- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5 to .NET 10, Mono, Xamarin and Unity.
+- **Runs everywhere .NET Standard 2.0 runs:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5 to .NET 11, Mono, Xamarin and Unity.
 - **Styles and layout:** fonts, colors, borders, number formats, merged titles, frozen panes, auto-fit columns.
 - **Data:** several sheets, Excel tables from `List<T>` or `DataTable`, typed values, formulas, links.
 - **Rules and output:** conditional formats, dropdowns, notes, printing, sheet protection, and a streaming writer for millions of rows.
@@ -25,9 +25,9 @@ dotnet add package Excel.Labs
 
 ## What's new in 4.x
 
-- **4.3.1:** a package icon and a new logo. No code changes.
+**4.3.1** adds a package icon and a new logo. The code is the same as in 4.3.0.
 
-4.3.0 is the first 4.x package on nuget.org. It brings all of these steps at once:
+4.3.0 was the first 4.x package on nuget.org. It brought all of these steps at once:
 
 - **4.3.0:** `ExcelStreamWriter` for millions of rows, conditional formats, dropdowns and number rules, cell notes, sheet protection, print settings, document properties.
 - **4.2.0:** `ExcelWorkbook` with several sheets, Excel tables from `List<T>` and `DataTable`, typed values, formulas and links.
