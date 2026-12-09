@@ -8,7 +8,7 @@
 >
 > - Kütüphanenin artık hiç paket bağımlılığı yok (v4.0.0). 2.1'deki `DocumentFormat.OpenXml` yalnız test projesinde, çıktıyı resmi şemayla doğrulamak için kalır.
 > - Raporun tabloda olmayan maddeleri: 3.4 ✅ (v4.0.0: hücre tipi temizlenmiş metinden hesaplanır), 3.6 🟡 (boş metin → `"-"` davranışı belgelendi, değişikliği bir sonraki major sürüme kaldı), 2.2'deki EOL notu ✅ (README "Platform support" bölümü).
-> - Açık kalanlar: GitHub'da private vulnerability reporting ayarı, nuget.org 2FA ve prefix reservation kontrolü (madde 11).
+> - Açık kalan: nuget.org 2FA ve prefix reservation kontrolü (madde 11).
 
 ---
 
@@ -179,7 +179,7 @@ Rapor kapsamında doğrulanamayan ama kontrol edilmesi gereken hesap tarafı aya
 | 2 | 🔴 Yüksek | `double.TryParse`'a `InvariantCulture` ekle (3.1) | tr-TR gibi sistemlerde bozuk dosya üretimini engeller | ✅ Yapıldı: v4.0.0 ([#23](https://github.com/doxa-labs/ExcelLabs/pull/23)). Sayı yalnız invariant xsd:double biçiminde sayı olur, `"1,500"` metin kalır |
 | 3 | 🔴 Yüksek | `CellReference = "-1"` yerine `null` bırak (3.2) | Spesifikasyona uygun, geçerli xlsx | ✅ Yapıldı: v4.0.0 ([#23](https://github.com/doxa-labs/ExcelLabs/pull/23)). Kolonsuz hücre gerçek referans alır (A1, B1...) |
 | 4 | 🟠 Orta | `title` / `path` / `sheetName` doğrulaması (3.3, 3.5) | Path traversal sertleştirmesi + bozuk dosya önleme | ✅ Yapıldı: v4.0.0 ([#23](https://github.com/doxa-labs/ExcelLabs/pull/23)). `title` düz dosya adı olmalı, geçersiz sayfa adı geçerli hâle getirilir |
-| 5 | 🟠 Orta | `SECURITY.md` + Dependabot + CodeQL (5.2, 5.3) | Gelecek açıklardan otomatik haberdar olma | ✅ Yapıldı: `SECURITY.md` ([#28](https://github.com/doxa-labs/ExcelLabs/pull/28)), Dependabot ([#29](https://github.com/doxa-labs/ExcelLabs/pull/29)), CodeQL ([#30](https://github.com/doxa-labs/ExcelLabs/pull/30)). ⚠️ Repo ayarında private vulnerability reporting açılmalı |
+| 5 | 🟠 Orta | `SECURITY.md` + Dependabot + CodeQL (5.2, 5.3) | Gelecek açıklardan otomatik haberdar olma | ✅ Yapıldı: `SECURITY.md` ([#28](https://github.com/doxa-labs/ExcelLabs/pull/28)), Dependabot ([#29](https://github.com/doxa-labs/ExcelLabs/pull/29)), CodeQL ([#30](https://github.com/doxa-labs/ExcelLabs/pull/30)). Private vulnerability reporting 9 Aralık 2026'da açıldı |
 | 6 | 🟠 Orta | Hardcoded `DocumentationFile` → `GenerateDocumentationFile` (4.1) | Herkes build alabilir | ✅ Yapıldı: `GenerateDocumentationFile` ([#22](https://github.com/doxa-labs/ExcelLabs/pull/22)). Eski `Excel.Labs.xml` repodan silindi ve `.gitignore`'a eklendi ([#34](https://github.com/doxa-labs/ExcelLabs/pull/34)) |
 | 7 | 🟠 Orta | net472 demosunun `packages.config`'ini düzelt veya demoyu SDK-style'a taşı (2.2) | Demo gerçekten çalışır hale gelir | ✅ Yapıldı: v4.0.0 ([#23](https://github.com/doxa-labs/ExcelLabs/pull/23)). Bağımlılık kalmadığı için `packages.config` silindi, demo yalnız proje referansı kullanır |
 | 8 | 🟡 Düşük | `PackageReadmeFile`, `PackageIcon`, SourceLink, snupkg (4.2) | nuget.org görünürlüğü ve doğrulanabilirlik | ✅ Yapıldı: README, SourceLink, snupkg, deterministic build ([#32](https://github.com/doxa-labs/ExcelLabs/pull/32)). `PackageIcon` v4.3.1 ile geldi |
