@@ -1,0 +1,17 @@
+title: "[Idea]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas is the place for early thoughts. When the idea is clear and has a use case, it becomes a [feature request](https://github.com/doxa-labs/ExcelLabs/issues/new/choose).
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Where would you use it?
+      description: The report, export or app that needs it.
