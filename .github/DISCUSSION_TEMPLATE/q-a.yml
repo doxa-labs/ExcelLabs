@@ -1,0 +1,24 @@
+title: "[Q&A]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask how to do something with Excel.Labs. The [wiki](https://github.com/doxa-labs/ExcelLabs/wiki) has recipes for common tasks. If Excel.Labs writes a wrong or broken file, open a [bug report](https://github.com/doxa-labs/ExcelLabs/issues/new/choose) instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you want to do?
+      description: The result you want in the Excel file.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: What did you try?
+      description: Your code so far. Leave out private data.
+      render: csharp
+  - type: input
+    id: version
+    attributes:
+      label: Excel.Labs version and target framework
+      placeholder: "4.3.1 on .NET 8"
