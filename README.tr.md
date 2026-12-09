@@ -1,7 +1,11 @@
 <p align="right"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
 <p align="center">
-  <img src="https://user-images.githubusercontent.com/602600/144003492-52eb4611-acaf-4f42-94bf-236b252264c8.png" height="120" alt="ExcelLabs">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo-dark.svg">
+    <img src="docs/brand/logo-dark.svg" height="120" alt="ExcelLabs">
+  </picture>
 </p>
 
 <h3 align="center">C# ile Excel dosyaları oluşturun.<br>Bağımlılık yok, tek küçük DLL, her .NET sürümü.</h3>
@@ -22,7 +26,7 @@
     <td align="center" width="170"><b>164 test</b><br><sub>.NET 10, .NET 8 ve .NET Framework 4.7.2'de</sub></td>
     <td align="center" width="170"><b>Milyonlarca satır</b><br><sub>akışla yazma, sabit bellek</sub></td>
     <td align="center" width="170"><b>~100 KB</b><br><sub>tek DLL, OpenXml yok</sub></td>
-    <td align="center" width="170"><b>.NET Framework 4.6.2'den .NET 10'a</b><br><sub>tek .NET Standard 2.0 derlemesi</sub></td>
+    <td align="center" width="170"><b>.NET Framework 4.6.2'den .NET 11'e</b><br><sub>tek .NET Standard 2.0 derlemesi</sub></td>
   </tr>
 </table>
 
@@ -42,7 +46,7 @@ Bu kütüphaneyle karmaşık kod yazmadan C# ile Excel dosyası oluşturursunuz.
 
 - **Sıfır bağımlılık** (v4.0.0'dan beri): Paket .xlsx biçimini kendisi yazar. DocumentFormat.OpenXml ve System.IO.Packaging gerekmez.
 - **Küçük:** Yaklaşık 100 KB'lık tek bir DLL. v3, her uygulamaya yaklaşık 8,5 MB OpenXml derlemesi ekliyordu.
-- **.NET Standard 2.0'ın çalıştığı her yerde çalışır:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5'ten .NET 10'a, Mono, Xamarin ve Unity.
+- **.NET Standard 2.0'ın çalıştığı her yerde çalışır:** .NET Framework 4.6.2+, .NET Core 2.0+, .NET 5'ten .NET 11'e, Mono, Xamarin ve Unity.
 - **Stil ve düzen:** yazı tipi, renk, kenarlık, sayı biçimi, birleştirilmiş başlık, sabit bölme, otomatik sütun genişliği.
 - **Veri:** birden çok sayfa, `List<T>` ya da `DataTable`'dan Excel tablosu, tipli değerler, formüller, bağlantılar.
 - **Kurallar ve çıktı:** koşullu biçimlendirme, açılır liste, not, yazdırma, sayfa koruması ve milyonlarca satır için akışla yazma.
@@ -86,6 +90,9 @@ gantt
     section .NET 10
     Microsoft      :        2025-11-11, 2028-11-14
     Excel.Labs     :active, 2026-06-03, 2029-12-31
+    section .NET 11
+    Microsoft      :        2026-11-10, 2028-11-14
+    Excel.Labs     :active, 2026-11-10, 2029-12-31
 ```
 
 | Çalışma ortamı | Microsoft desteğinin bitişi | Excel.Labs | Nasıl kontrol ediyoruz |
@@ -99,6 +106,7 @@ gantt
 | .NET 8 (LTS) | Kasım 2026'da bitti | ✅ Destekleniyor | net8.0'da testler, demo uygulama |
 | .NET 9 | Kasım 2026'da bitti | ✅ Destekleniyor | .NET Standard 2.0 derlemesi |
 | .NET 10 (LTS) | Kasım 2028 | ✅ Destekleniyor | net10.0'da testler, demo uygulama |
+| .NET 11 | Kasım 2028 | ✅ Destekleniyor | .NET Standard 2.0 derlemesi |
 
 Yıllar içinde Excel.Labs sürümleri: v1 (2019, ilk .NET Standard 2.0 sürümü), v2 (2021, .NET 5), v3 (2024, OpenXml 3, .NET 8), v3.0.4 (Haziran 2026, .NET 10), v4 (Aralık 2026, bağımlılıksız).
 
@@ -115,6 +123,11 @@ PM> Install-Package Excel.Labs
 ```
 
 <a name="release-notes"></a>
+
+#### Sürüm notları - v4.3.1 - Aralık 2026
+- **Paket ikonu:** Visual Studio ve nuget.org artık paketin yanında Excel.Labs logosunu gösterir.
+- **Yeni logo:** tablo ızgarası üstünde bir X. Bu README koyu temada beyaz, açık temada lacivert logoyu gösterir.
+- Kod değişikliği yok. Kütüphane 4.3.0 ile aynıdır.
 
 #### Sürüm notları - v4.3.0 - Aralık 2026
 - **Yeni:** `ExcelStreamWriter`, milyonlarca satırı sabit bellekle yazar (100.000 satır yaklaşık yarım saniye sürer).

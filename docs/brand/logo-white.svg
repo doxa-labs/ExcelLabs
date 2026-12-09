@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Excel.Labs</title>
+  <defs>
+    <clipPath id="x"><rect x="0" y="32" width="128" height="64"/></clipPath>
+    <mask id="cut">
+      <rect width="128" height="128" rx="26" fill="#FFFFFF"/>
+      <path d="M0 32H128M0 64H128M0 96H128M32 0V128M64 0V128M96 0V128" stroke="#000000" stroke-opacity=".16" stroke-width="2"/>
+      <path d="M26.5 16L101.5 112M101.5 16L26.5 112" stroke="#000000" stroke-width="17" clip-path="url(#x)"/>
+    </mask>
+  </defs>
+  <rect width="128" height="128" fill="#FFFFFF" mask="url(#cut)"/>
+</svg>
