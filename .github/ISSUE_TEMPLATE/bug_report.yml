@@ -1,0 +1,69 @@
+name: Bug report
+description: Excel.Labs writes a wrong or broken file, throws, or behaves differently from the docs.
+title: "[Bug]: "
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not post security problems here: use **Report a security vulnerability** on the previous page.
+  - type: input
+    id: version
+    attributes:
+      label: Excel.Labs version
+      placeholder: "4.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Target framework of your app
+      options:
+        - .NET Framework 4.x
+        - .NET Core 2.x / 3.x
+        - .NET 5 / 6 / 7
+        - .NET 8
+        - .NET 9
+        - .NET 10
+        - .NET 11
+        - Other (Mono, Xamarin, Unity...)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11, Ubuntu 24.04, macOS 15..."
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The exception with its stack trace, or what is wrong in the file.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code to reproduce
+      description: The smallest code that shows the problem. Leave out private data.
+      render: csharp
+    validations:
+      required: true
+  - type: checkboxes
+    id: excel
+    attributes:
+      label: Opening the file
+      options:
+        - label: Excel says the file needs repair ("We found a problem with some content...")
+        - label: I attached the .xlsx file (zip it if GitHub refuses it)
+  - type: input
+    id: excel-version
+    attributes:
+      label: Program that opens the file
+      placeholder: "Excel 365, Excel 2016, LibreOffice 24.8, Google Sheets..."
