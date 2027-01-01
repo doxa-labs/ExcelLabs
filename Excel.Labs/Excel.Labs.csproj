@@ -52,7 +52,7 @@
 
 	<ItemGroup>
 		<!-- Build-time only: PrivateAssets="all" keeps it out of the package dependencies. The package must stay dependency-free. -->
-		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="all" />
 	</ItemGroup>
 
 </Project>
